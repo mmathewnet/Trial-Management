@@ -1462,5 +1462,4 @@ Evaluate licensing.
 Evaluate operational complexity.
 Evaluate bundle/runtime impact.
 Document the reason for introduction.
-
 Avoid dependency proliferation.
