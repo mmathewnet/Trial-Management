@@ -232,7 +232,9 @@ The provisioning worker that runs `PROVISION` jobs is spec 002. 001 provides `Te
 1. Required format: 1–100 characters, `[A-Za-z0-9_-]`. Missing header is allowed (no idempotency); malformed → 422.
 2. In its own short transaction, `INSERT … ON CONFLICT DO NOTHING` a row `(caller, key, hash, IN_PROGRESS)`.
 3. If the row already existed: hash differs → 422 `idempotency-key-reused`; `IN_PROGRESS` → 409 `request-in-progress`; `DONE` → replay the stored status and body.
-4. After the create transaction commits, store the response and set `DONE`. If create fails with a client error, store that error response too (a retry gets the same answer). On a server error, delete the row so the caller can retry.
+4. The response is stored and the row set to `DONE` **in the create transaction itself** (changed in T10 from "after it commits"), so a committed tenant always has its stored answer. If create fails with a client error (a problem such as `slug-taken`), that problem is stored too, so a retry gets the same answer. On a server error the row is deleted so the caller can retry.
+5. A row still `IN_PROGRESS` after 5 minutes (`cp.idempotency.in-progress-timeout`) is treated as abandoned and replaced; without this, a crash mid-request would block the key for 24 hours. Expired rows are likewise replaced on use.
+6. Replays carry `Idempotent-Replayed: true` and, for a 202, the original `Location`. The request hash is SHA-256 of method, path and the body as JSON with keys sorted, so property order and whitespace do not matter.
 
 ---
 

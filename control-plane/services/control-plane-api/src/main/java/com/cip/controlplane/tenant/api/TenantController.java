@@ -1,16 +1,21 @@
 package com.cip.controlplane.tenant.api;
 
 import java.net.URI;
+import java.util.Map;
 import java.util.UUID;
+
+import org.springframework.http.HttpHeaders;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.cip.controlplane.shared.idempotency.IdempotentRequests;
 import com.cip.controlplane.shared.security.Permission;
 import com.cip.controlplane.shared.security.RequiresPermission;
 import com.cip.controlplane.tenant.application.CreateTenantCommand;
@@ -28,19 +33,42 @@ public class TenantController {
     static final String BASE = "/api/v1/tenants";
 
     private final TenantService tenants;
+    private final IdempotentRequests idempotency;
 
-    public TenantController(TenantService tenants) {
+    public TenantController(TenantService tenants, IdempotentRequests idempotency) {
         this.tenants = tenants;
+        this.idempotency = idempotency;
     }
 
+    /** Create a tenant; an {@code Idempotency-Key} makes retries safe (FR-001-8). */
     @PostMapping
     @RequiresPermission(Permission.TENANT_CREATE)
-    public ResponseEntity<CreateTenantResponse> create(@Valid @RequestBody CreateTenantRequest request) {
+    public ResponseEntity<?> create(
+            @RequestHeader(name = IdempotentRequests.HEADER, required = false) String idempotencyKey,
+            @Valid @RequestBody CreateTenantRequest request) {
+        return idempotency.execute(idempotencyKey, "POST", BASE, request, () -> doCreate(request),
+                TenantController::locationOf);
+    }
+
+    private ResponseEntity<CreateTenantResponse> doCreate(CreateTenantRequest request) {
         CreatedTenant created = tenants.create(new CreateTenantCommand(
                 request.slug(), request.displayName(), request.planCode(), request.firstAdminEmail()));
         return ResponseEntity.accepted()
-                .location(URI.create(BASE + "/" + created.tenantId()))
+                .location(location(created.tenantId()))
                 .body(new CreateTenantResponse(created.tenantId(), created.jobId(), created.status()));
+    }
+
+    /** The Location of a replayed create, from its saved body. */
+    private static HttpHeaders locationOf(Map<String, Object> body) {
+        HttpHeaders headers = new HttpHeaders();
+        if (body.get("tenantId") instanceof String id) {
+            headers.setLocation(location(UUID.fromString(id)));
+        }
+        return headers;
+    }
+
+    private static URI location(UUID tenantId) {
+        return URI.create(BASE + "/" + tenantId);
     }
 
     @GetMapping("/{id}")
