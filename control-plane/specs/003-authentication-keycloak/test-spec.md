@@ -1,7 +1,7 @@
 # 003 Authentication: Keycloak realms (v1) — Test specification
 
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md) · **Tasks:** [tasks.md](tasks.md)
-**Status:** Draft for review · **Date:** 2026-12-19
+**Status:** Approved 19 Dec 2026 · **Date:** 2026-12-19
 
 Every automated test for the v1 scope of spec 003, written before the code (constitution 7.1). Each v1 acceptance criterion has one acceptance test, numbered after it (TS-003-01, -02, -06); v2 criteria (AC-003-3, -4, -5, -7) get their tests with v2.
 

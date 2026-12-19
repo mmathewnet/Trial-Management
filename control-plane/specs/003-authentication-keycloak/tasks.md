@@ -1,7 +1,7 @@
 # 003 Authentication: Keycloak realms (v1) — Tasks
 
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md) · **Tests:** [test-spec.md](test-spec.md)
-**Status:** Draft for review · **Date:** 2026-12-19
+**Status:** Approved 19 Dec 2026 · **Date:** 2026-12-19
 
 Tasks run in order; each is a single pull request `003-Tnn: <title>`, tests first. Definition of done as for specs 001 and 002.
 
