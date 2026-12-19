@@ -261,6 +261,23 @@ All paths under `/api/v1`, JSON, errors as RFC 9457 problem details with `type` 
 | GET | `/tenants/{id}/history` | `tenant:read` | 200 list, newest first | 401, 403, 404 |
 | GET | `/internal/v1/tenant-directory/{slug}` | scope `directory:read` | 200 entry | 401, 403, 404 |
 
+**Problem types** (task T06; `com.cip.controlplane.shared.error.ProblemType`). Every problem has `type` (`/problems/<name>`), a fixed `title`, `status`, a fixed `detail`, `instance` (the request path) and `requestId`; validation problems add `errors: [{field, message}]` without the rejected values. Exception messages are logged on the server and never returned.
+
+| Type | Status | Raised by |
+| --- | --- | --- |
+| `validation-error` | 422 | Invalid or unreadable body, bad query parameter (framework 400s are answered as 422) |
+| `not-found` | 404 | Unknown id, malformed id in the path, unknown path |
+| `method-not-allowed` / `not-acceptable` / `unsupported-media-type` / `payload-too-large` | 405 / 406 / 415 / 413 | Framework |
+| `unauthenticated` / `forbidden` | 401 / 403 | Security (T07) |
+| `slug-taken`, `request-in-progress`, `invalid-transition` | 409 | Tenant registry (T09, T10, T12) |
+| `slug-reserved`, `idempotency-key-reused` | 422 | Tenant registry (T09, T10) |
+| `service-unavailable` | 503 | Framework |
+| `internal-error` | 500 | Anything unexpected |
+
+`tenant-suspended` (403) is returned by the data-plane filter in `libs/tenant-directory-client` (T14), not by this service.
+
+**Request id**: a caller's `X-Request-Id` is kept if it matches `[A-Za-z0-9._-]{1,64}`; otherwise a UUID is generated. It is echoed in the response, logged as `request_id` and stored with audit and history rows.
+
 **Create request**
 
 ```json

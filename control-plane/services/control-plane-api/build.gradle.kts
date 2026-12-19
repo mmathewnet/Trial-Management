@@ -9,6 +9,7 @@ dependencies {
     implementation(libs.spring.boot.starter.actuator)
     implementation(libs.spring.boot.starter.jdbc)
     implementation(libs.spring.boot.starter.liquibase)
+    implementation(libs.spring.boot.starter.validation)
     runtimeOnly(libs.postgresql)
 
     testImplementation(libs.spring.boot.starter.test)
