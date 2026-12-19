@@ -30,7 +30,7 @@ public final class ArchitectureRules {
     static final String BASE = "com.cip.controlplane.";
 
     /** Business modules of plan section 3. {@code shared} is cross-cutting and open to all modules. */
-    static final List<String> MODULES = List.of("tenant", "job", "audit", "identity", "directory");
+    static final List<String> MODULES = List.of("tenant", "job", "audit", "identity", "directory", "provisioning", "migration");
 
     private ArchitectureRules() {
     }
@@ -82,6 +82,12 @@ public final class ArchitectureRules {
         .should().beAnnotatedWith(RequiresPermission.class)
         .allowEmptyShould(true)
         .as("TS-001-53 every controller endpoint is annotated with @RequiresPermission");
+
+    /** TS-002-50: only provisioning.infrastructure uses the DDL connection (cp_provisioner). */
+    public static final ArchRule ONLY_PROVISIONING_INFRASTRUCTURE_RUNS_DDL = noClasses()
+        .that().resideOutsideOfPackage(BASE + "provisioning.infrastructure..")
+        .should().dependOnClassesThat().haveFullyQualifiedName(BASE + "provisioning.infrastructure.ProvisioningDatabase")
+        .as("TS-002-50 only provisioning.infrastructure uses ProvisioningDatabase");
 
     private static ArchRule onlyApplicationPackageIsPublic(String module) {
         String root = BASE + module;

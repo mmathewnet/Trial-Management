@@ -19,5 +19,8 @@ public abstract class PostgresIntegrationTest {
         // Liquibase runs at start-up as the schema owner, never as cp_app (plan section 5).
         registry.add("spring.liquibase.user", () -> "cp_migrator");
         registry.add("spring.liquibase.password", () -> PostgresTestDatabase.password("cp_migrator"));
+        // Provisioning DDL runs as cp_provisioner (plan 002 D5).
+        registry.add("cp.provisioning.username", () -> "cp_provisioner");
+        registry.add("cp.provisioning.password", () -> PostgresTestDatabase.password("cp_provisioner"));
     }
 }

@@ -10,6 +10,14 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 public class ControlPlaneApplication {
 
+    static {
+        // Liquibase 5 can send product-usage analytics to its vendor; nothing leaves our systems (constitution 4).
+        // Set before any Liquibase run, including the control track at start-up; an explicit setting wins.
+        if (System.getProperty("liquibase.analytics.enabled") == null) {
+            System.setProperty("liquibase.analytics.enabled", "false");
+        }
+    }
+
     public static void main(String[] args) {
         SpringApplication.run(ControlPlaneApplication.class, args);
     }

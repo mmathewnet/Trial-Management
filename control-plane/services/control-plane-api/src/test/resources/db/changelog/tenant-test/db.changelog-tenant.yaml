@@ -1,0 +1,6 @@
+# Test-only tenant changelog: the real v1 plus a test v2 (test spec 002 section 2).
+databaseChangeLog:
+  - include:
+      file: db/changelog/tenant/v0001.yaml
+  - include:
+      file: db/changelog/tenant-test/v0002.yaml

@@ -1,0 +1,25 @@
+# Test-only tenant version 2: one nullable column (online change) and one reference-data changeset.
+databaseChangeLog:
+  - changeSet:
+      id: v0002-note
+      author: test
+      changes:
+        - addColumn:
+            tableName: tenant_schema_info
+            columns:
+              - column:
+                  name: note
+                  type: varchar(200)
+  - changeSet:
+      id: v0002-reference-row
+      author: test
+      context: reference
+      changes:
+        - sql:
+            sql: INSERT INTO tenant_schema_info (id, provisioned_at, note) VALUES (1, now(), 'reference') ON CONFLICT (id) DO NOTHING
+  - changeSet:
+      id: v0002-tag
+      author: test
+      changes:
+        - tagDatabase:
+            tag: v2

@@ -37,6 +37,12 @@ class ArchitectureRulesDetectViolationsTest {
     }
 
     @Test
+    @DisplayName("TS-002-50 rule flags a class outside provisioning.infrastructure that uses ProvisioningDatabase")
+    void ddlRuleFlagsOutsideUse() {
+        assertViolated(ArchitectureRules.ONLY_PROVISIONING_INFRASTRUCTURE_RUNS_DDL, "UsesProvisioningDatabase");
+    }
+
+    @Test
     @DisplayName("TS-001-54 rule flags a class outside tenant.domain that writes a TenantStatus field")
     void statusRuleFlagsWriteFromOutside() {
         assertViolated(ArchitectureRules.ONLY_DOMAIN_WRITES_STATUS, "WritesTenantStatus");

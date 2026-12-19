@@ -16,7 +16,7 @@ public final class TenantChangelog {
     /** The production tenant changelog, on the class path. */
     public static final String DEFAULT_MASTER = "db/changelog/tenant/db.changelog-tenant.yaml";
 
-    private static final Pattern VERSION_FILE = Pattern.compile("file:\\s*v(\\d{4})\\.yaml");
+    private static final Pattern VERSION_FILE = Pattern.compile("file:\\s*(?:\\S*/)?v(\\d{4})\\.yaml");
 
     private final String masterPath;
     private final int latestVersion;

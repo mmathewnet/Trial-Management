@@ -27,6 +27,11 @@ cp:
   api:
     # Largest accepted request body (plan section 10); larger bodies get 413.
     max-request-body: 16KB
+  provisioning:
+    # DDL in tenant schemas runs only as cp_provisioner (constitution 4.3, plan 002 D5).
+    url: ${spring.datasource.url}
+    username: ${CP_DB_PROVISIONER_USERNAME}
+    password: ${CP_DB_PROVISIONER_PASSWORD}
   tenants:
     # Until spec 005 replaces it with the plans table (plan D3).
     plan-codes: [starter, growth, enterprise]
