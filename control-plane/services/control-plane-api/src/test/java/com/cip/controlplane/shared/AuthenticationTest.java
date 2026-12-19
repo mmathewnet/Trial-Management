@@ -221,12 +221,13 @@ class AuthenticationTest extends KeycloakIntegrationTest {
 
     // ----- helpers -----
 
-    /** Every controller endpoint except test-only error probes and the error page, with path variables filled in. */
+    /** Every controller endpoint except test-only ones, the error page and API docs, with path variables filled in. */
     private List<String[]> protectedEndpoints() {
         List<String[]> endpoints = new ArrayList<>();
         for (RequestMappingInfo info : handlerMapping.getHandlerMethods().keySet()) {
             for (String pattern : info.getPatternValues()) {
-                if (pattern.startsWith("/test-only") || pattern.equals("/error")) {
+                // Test-only error probes, the error page, and the OpenAPI document (public in tests, off in production).
+                if (pattern.startsWith("/test-only") || pattern.equals("/error") || pattern.startsWith("/v3/api-docs")) {
                     continue;
                 }
                 String path = pattern.replaceAll("\\{[^}]+}", UUID.randomUUID().toString());

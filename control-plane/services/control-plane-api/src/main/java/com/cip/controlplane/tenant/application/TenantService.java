@@ -28,6 +28,7 @@ import com.cip.controlplane.shared.error.FieldError;
 import com.cip.controlplane.shared.error.ProblemType;
 import com.cip.controlplane.shared.error.ResourceNotFoundException;
 import com.cip.controlplane.shared.error.ValidationException;
+import com.cip.controlplane.shared.observability.TenantTelemetry;
 import com.cip.controlplane.shared.security.CurrentActor;
 import com.cip.controlplane.tenant.domain.InvalidSlugException;
 import com.cip.controlplane.tenant.domain.InvalidTransitionException;
@@ -64,12 +65,13 @@ public class TenantService {
     private final CurrentActor currentActor;
     private final TenantProperties properties;
     private final Clock clock;
+    private final TenantTelemetry telemetry;
     private final TransactionTemplate transaction;
     private final TransactionTemplate separateTransaction;
 
     public TenantService(TenantRepository tenants, StatusHistoryRepository history, AuditRecorder audit, JobQueue jobs,
             JobLookup jobLookup, CurrentActor currentActor, TenantProperties properties, Clock clock,
-            PlatformTransactionManager transactionManager) {
+            TenantTelemetry telemetry, PlatformTransactionManager transactionManager) {
         this.tenants = tenants;
         this.history = history;
         this.audit = audit;
@@ -78,6 +80,7 @@ public class TenantService {
         this.currentActor = currentActor;
         this.properties = properties;
         this.clock = clock;
+        this.telemetry = telemetry;
         this.transaction = new TransactionTemplate(transactionManager);
         this.separateTransaction = new TransactionTemplate(transactionManager);
         this.separateTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -91,6 +94,7 @@ public class TenantService {
      */
     @Transactional
     public CreatedTenant create(CreateTenantCommand command) {
+        long started = System.nanoTime();
         Slug slug = validate(command);
         String actor = currentActor.get().id();
         Instant now = clock.instant();
@@ -105,6 +109,7 @@ public class TenantService {
             throw new ValidationException(List.of(new FieldError("body", "is not valid")));
         }
 
+        telemetry.tagTenant(tenant.id());
         try {
             tenants.insert(tenant);
         } catch (SlugTakenException e) {
@@ -115,6 +120,8 @@ public class TenantService {
                 AuditResult.SUCCESS));
         UUID jobId = jobs.enqueue(JobType.PROVISION, tenant.id(), Map.of());
 
+        telemetry.transition(null, tenant.status().name());
+        telemetry.createTook(java.time.Duration.ofNanos(System.nanoTime() - started));
         LOG.info("Tenant {} created with slug {}", tenant.id(), slug);
         return new CreatedTenant(tenant.id(), jobId, tenant.status().name());
     }
@@ -178,6 +185,7 @@ public class TenantService {
     private TenantDetails changeStatus(UUID id, TenantStatus expectedFrom, TenantStatus target, String reason,
             String action) {
         String actor = currentActor.get().id();
+        telemetry.tagTenant(id);
         try {
             return transaction.execute(status -> {
                 Tenant tenant = tenants.lockForUpdate(id).orElseThrow(ResourceNotFoundException::new);
@@ -188,6 +196,7 @@ public class TenantService {
                 tenants.updateStatus(tenant);
                 history.append(change, MDC.get("request_id"));
                 audit.record(new AuditEntry(action, "tenant/" + id, id, before, snapshot(tenant), AuditResult.SUCCESS));
+                telemetry.transition(change.from().name(), change.to().name());
                 LOG.info("Tenant {} changed from {} to {}", id, change.from(), change.to());
                 return details(tenant);
             });

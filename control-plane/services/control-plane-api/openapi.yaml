@@ -1,0 +1,320 @@
+openapi: 3.1.0
+info:
+  description: Tenant registry and lifecycle (spec 001). Errors are RFC 9457 problem
+    details; every response carries X-Request-Id.
+  title: CTMS Control Plane API
+  version: v1
+servers:
+- url: /
+security:
+- bearer: []
+paths:
+  /api/v1/tenants:
+    get:
+      operationId: list
+      parameters:
+      - in: query
+        name: query
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: status
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: "page[size]"
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: "page[after]"
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TenantListResponse"
+          description: OK
+      tags:
+      - tenant-controller
+    post:
+      operationId: create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTenantRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - tenant-controller
+  /api/v1/tenants/{id}:
+    get:
+      operationId: get
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TenantDetailResponse"
+          description: OK
+      tags:
+      - tenant-controller
+  /api/v1/tenants/{id}/history:
+    get:
+      operationId: history
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/HistoryResponse"
+          description: OK
+      tags:
+      - tenant-controller
+  /api/v1/tenants/{id}:reactivate:
+    post:
+      operationId: reactivate
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StatusChangeRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TenantDetailResponse"
+          description: OK
+      tags:
+      - tenant-controller
+  /api/v1/tenants/{id}:suspend:
+    post:
+      operationId: suspend
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StatusChangeRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TenantDetailResponse"
+          description: OK
+      tags:
+      - tenant-controller
+  /internal/v1/tenant-directory/{slug}:
+    get:
+      operationId: entry
+      parameters:
+      - in: path
+        name: slug
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/DirectoryEntry"
+          description: OK
+      tags:
+      - tenant-directory-controller
+components:
+  schemas:
+    CreateTenantRequest:
+      type: object
+      properties:
+        displayName:
+          type: string
+          maxLength: 200
+          minLength: 0
+        firstAdminEmail:
+          type: string
+          format: email
+          maxLength: 320
+          minLength: 0
+        planCode:
+          type: string
+          maxLength: 50
+          minLength: 0
+        slug:
+          type: string
+          minLength: 1
+      required:
+      - displayName
+      - firstAdminEmail
+      - planCode
+      - slug
+    CurrentJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        type:
+          type: string
+    DirectoryEntry:
+      type: object
+      properties:
+        dbRole:
+          type: string
+        realmName:
+          type: string
+        schemaName:
+          type: string
+        slug:
+          type: string
+        status:
+          type: string
+        tenantId:
+          type: string
+          format: uuid
+    HistoryResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatusHistoryEntry"
+    Page:
+      type: object
+      properties:
+        next:
+          type: string
+    StatusChangeRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 0
+      required:
+      - reason
+    StatusHistoryEntry:
+      type: object
+      properties:
+        actor:
+          type: string
+        at:
+          type: string
+          format: date-time
+        fromStatus:
+          type: string
+        reason:
+          type: string
+        toStatus:
+          type: string
+    TenantDetailResponse:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        currentJob:
+          $ref: "#/components/schemas/CurrentJob"
+        displayName:
+          type: string
+        firstAdminEmail:
+          type: string
+        id:
+          type: string
+          format: uuid
+        planCode:
+          type: string
+        slug:
+          type: string
+        status:
+          type: string
+        subdomain:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+    TenantListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TenantSummary"
+        page:
+          $ref: "#/components/schemas/Page"
+    TenantSummary:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        displayName:
+          type: string
+        id:
+          type: string
+          format: uuid
+        planCode:
+          type: string
+        slug:
+          type: string
+        status:
+          type: string
+        subdomain:
+          type: string
+  securitySchemes:
+    bearer:
+      bearerFormat: JWT
+      description: Access token from Keycloak realm platform
+      scheme: bearer
+      type: http

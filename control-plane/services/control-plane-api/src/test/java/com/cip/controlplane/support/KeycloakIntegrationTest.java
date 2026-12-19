@@ -16,5 +16,6 @@ public abstract class KeycloakIntegrationTest extends PostgresIntegrationTest {
         registry.add("cp.security.keycloak-url", KeycloakTestServer::url);
         // No tolerance, so the expiry test does not have to wait out the production skew.
         registry.add("cp.security.clock-skew", () -> "0s");
+        registry.add("cp.health.keycloak.enabled", () -> "true");
     }
 }

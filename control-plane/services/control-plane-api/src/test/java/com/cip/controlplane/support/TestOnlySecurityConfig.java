@@ -9,7 +9,8 @@ import org.springframework.security.web.SecurityFilterChain;
 
 /**
  * Test class path only: lets the error probes of {@link ErrorProbeController} ({@code /test-only/**}) be called
- * without a token, so error handling can be tested on its own. Production has no such chain.
+ * without a token, so error handling can be tested on its own, and the OpenAPI document be fetched (TS-001-62).
+ * Production has no such chain, and its document endpoint is off.
  */
 @Configuration
 public class TestOnlySecurityConfig {
@@ -17,7 +18,7 @@ public class TestOnlySecurityConfig {
     @Bean
     @Order(0)
     SecurityFilterChain testOnlyProbes(HttpSecurity http) throws Exception {
-        return http.securityMatcher("/test-only/**")
+        return http.securityMatcher("/test-only/**", "/v3/api-docs", "/v3/api-docs/**", "/v3/api-docs.yaml")
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(a -> a.anyRequest().permitAll())
                 .build();

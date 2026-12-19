@@ -37,7 +37,7 @@ public class AuditRecorder {
         Actor actor = currentActor.get();
         AuditEvent event = new AuditEvent(UUID.randomUUID(), clock.instant(), actor.id(), actor.realm(), actor.ip(),
                 entry.tenantId(), entry.action(), entry.target(), entry.before(), entry.after(),
-                entry.result().name(), MDC.get("request_id"), MDC.get("trace_id"));
+                entry.result().name(), MDC.get("request_id"), MDC.get("traceId"));
         repository.append(event);
         return event.id();
     }

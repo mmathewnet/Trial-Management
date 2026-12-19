@@ -43,6 +43,8 @@ public class RequestIdFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
         } finally {
             MDC.remove(MDC_KEY);
+            // Set by TenantTelemetry during the request; must not leak to the next request on this thread.
+            MDC.remove("tenant_id");
         }
     }
 

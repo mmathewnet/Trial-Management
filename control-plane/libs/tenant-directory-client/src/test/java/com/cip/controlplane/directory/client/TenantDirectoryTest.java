@@ -157,6 +157,21 @@ class TenantDirectoryTest {
         assertThatThrownBy(() -> directory.find("acme-labs")).isInstanceOf(TenantDirectoryUnavailableException.class);
     }
 
+    @Test
+    @DisplayName("T16 the oldest cache age grows past the lifetime while the directory is down")
+    void oldestCacheAge() {
+        TenantDirectory directory = directory(Duration.ofSeconds(60));
+        assertThat(directory.oldestCacheAge()).isEqualTo(Duration.ZERO);
+        directory.find("acme-labs");
+        server.stop(0);
+        server = null;
+
+        clock.advance(Duration.ofSeconds(90));
+        directory.find("acme-labs");
+
+        assertThat(directory.oldestCacheAge()).isEqualTo(Duration.ofSeconds(90));
+    }
+
     private TenantDirectory directory(Duration ttl) {
         return new TenantDirectory(url(), () -> "service-token", ttl, clock, HttpClient.newHttpClient());
     }

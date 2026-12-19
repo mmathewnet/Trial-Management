@@ -11,21 +11,59 @@ dependencies {
     implementation(libs.spring.boot.starter.liquibase)
     implementation(libs.spring.boot.starter.validation)
     implementation(libs.spring.boot.starter.security.oauth2.resource.server)
+    implementation(libs.spring.boot.starter.opentelemetry)
+    implementation(libs.springdoc.webmvc.api)
     runtimeOnly(libs.postgresql)
 
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.archunit.junit5)
     testImplementation(libs.testcontainers.postgresql)
     testImplementation(project(":libs:tenant-directory-client"))
+    testImplementation(libs.opentelemetry.sdk.testing)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
+
+// TS-001-38 (spec 008 AC-008-2): no admin email in clear text and no token in the logs of the whole test run.
+val scanTestLogs = tasks.register("scanTestLogs") {
+    val results = layout.buildDirectory.dir("test-results/test")
+    inputs.dir(results).optional().withPropertyName("testResults")
+    doLast {
+        val email = Regex("""[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.(example|test)\b""")
+        val jwt = Regex("""eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}""")
+        val logs = Regex("""<system-(out|err)><!\[CDATA\[(.*?)]]></system-\1>""", RegexOption.DOT_MATCHES_ALL)
+        val findings = mutableListOf<String>()
+        results.get().asFile.listFiles { f -> f.name.endsWith(".xml") }?.forEach { file ->
+            logs.findAll(file.readText()).forEach { block ->
+                val text = block.groupValues[2]
+                email.findAll(text).forEach { findings += "${file.name}: email ${it.value}" }
+                jwt.findAll(text).forEach { findings += "${file.name}: token ${it.value.take(12)}..." }
+            }
+        }
+        if (findings.isNotEmpty()) {
+            throw GradleException("TS-001-38 personal data or tokens in test logs:\n" + findings.distinct().take(20).joinToString("\n"))
+        }
+        logger.lifecycle("TS-001-38 log scan: no email address or token found in test logs")
+    }
+}
+
+tasks.named("check") { dependsOn(scanTestLogs) }
 
 tasks.test {
     // The test database is bootstrapped by the same script as production (ADR-013, task T02).
     val bootstrapDir = rootProject.layout.projectDirectory.dir("local/db")
     inputs.dir(bootstrapDir).withPropertyName("bootstrapDir")
     systemProperty("ctms.bootstrapDir", bootstrapDir.asFile.absolutePath)
+    // Keep few Spring test contexts alive at once: each holds a web server and a connection pool.
+    systemProperty("spring.test.context.cache.maxSize", "3")
+    // TS-001-62: the committed OpenAPI document; -PopenapiUpdate rewrites it from the code.
+    systemProperty("ctms.openapiFile", layout.projectDirectory.file("openapi.yaml").asFile.absolutePath)
+    systemProperty("ctms.openapiUpdate", project.hasProperty("openapiUpdate").toString())
+    if (project.hasProperty("openapiUpdate")) {
+        outputs.upToDateWhen { false }
+    }
+    finalizedBy(scanTestLogs)
 }
+
 
 tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
     // Run from control-plane/ so the optional .env file there is found (application.yml).

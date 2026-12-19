@@ -79,6 +79,19 @@ public class TenantDirectory {
     }
 
     /**
+     * Age of the oldest cached answer, or zero when the cache is empty. Data-plane services expose it as the gauge
+     * {@code cp_directory_cache_age_seconds} (plan section 11); above the cache lifetime it means the directory
+     * is unreachable and last known answers are in use.
+     */
+    public Duration oldestCacheAge() {
+        Instant now = clock.instant();
+        return cache.values().stream()
+                .map(c -> Duration.between(c.fetchedAt(), now))
+                .max(Duration::compareTo)
+                .orElse(Duration.ZERO);
+    }
+
+    /**
      * The tenant with this slug, or empty if there is none.
      *
      * @throws TenantDirectoryUnavailableException if the directory cannot be reached and nothing is known yet

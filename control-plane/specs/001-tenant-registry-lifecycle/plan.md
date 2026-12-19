@@ -332,6 +332,8 @@ A 404 is returned for an unknown id, and also for a malformed UUID, so ids canno
 - Metrics: `cp_tenant_transitions_total{from,to}`, `cp_tenant_create_seconds` (histogram), `cp_jobs_total{type,result}`, `cp_job_attempts`, `cp_directory_cache_age_seconds` (client). No tenant name, slug or email as a label.
 - Logs: JSON with `timestamp, level, service, trace_id, tenant_id, request_id, message`.
 - Health: `/actuator/health` with database and Keycloak checks.
+- Built in T16: OpenTelemetry through Micrometer (`spring-boot-starter-opentelemetry`); every request is a span, and tenant operations tag it and the log context with `tenant_id`. Export is off unless configured: traces with `MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT`, metrics with `CP_OTLP_METRICS_ENABLED=true` and `CP_OTLP_METRICS_URL`. Log JSON fields: `@timestamp`, `level`, `service`, `trace_id`, `span_id`, `tenant_id`, `request_id`, `message`. `cp_tenant_transitions_total{from,to}` (`from=none` for creation) and `cp_tenant_create_seconds` are recorded; `cp_jobs_total` and `cp_job_attempts` come with the worker in spec 002; the library offers `TenantDirectory.oldestCacheAge()` for data-plane services to publish `cp_directory_cache_age_seconds`. TS-001-38 is a Gradle task (`scanTestLogs`, part of `check`) that scans all test logs for email addresses and tokens.
+- OpenAPI (T16): springdoc generates OpenAPI 3.1; the document endpoint is off in production (`CP_API_DOCS_ENABLED`). The committed `services/control-plane-api/openapi.yaml` must equal it (TS-001-62); regenerate with `./gradlew test -PopenapiUpdate` after an intended API change.
 
 ---
 

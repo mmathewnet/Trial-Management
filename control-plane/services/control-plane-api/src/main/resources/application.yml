@@ -46,6 +46,17 @@ server:
     include-exception: false
 
 management:
+  tracing:
+    sampling:
+      probability: ${CP_TRACING_SAMPLING:1.0}
+  # Traces are exported only when MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT is set (spec 008 FR-008-1).
+  otlp:
+    metrics:
+      export:
+        # Metrics go to the OpenTelemetry Collector when switched on; off by default so local runs and tests
+        # do not try to reach a collector.
+        enabled: ${CP_OTLP_METRICS_ENABLED:false}
+        url: ${CP_OTLP_METRICS_URL:http://localhost:4318/v1/metrics}
   endpoints:
     web:
       exposure:
@@ -59,3 +70,18 @@ logging:
   structured:
     format:
       console: logstash
+    json:
+      # Field names of spec 008 FR-008-3: service, trace_id, span_id (tenant_id and request_id come from the MDC).
+      add:
+        service: control-plane-api
+      rename:
+        traceId: trace_id
+        spanId: span_id
+
+springdoc:
+  api-docs:
+    # Off in production; tests switch it on to compare with the committed openapi.yaml (TS-001-62).
+    enabled: ${CP_API_DOCS_ENABLED:false}
+    version: openapi_3_1
+  writer-with-order-by-keys: true
+  paths-to-match: /api/**, /internal/**

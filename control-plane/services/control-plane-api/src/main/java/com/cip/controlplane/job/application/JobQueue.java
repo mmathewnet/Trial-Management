@@ -33,7 +33,7 @@ public class JobQueue {
     @Transactional(propagation = Propagation.MANDATORY)
     public UUID enqueue(JobType type, UUID tenantId, Map<String, Object> payload) {
         Instant now = clock.instant();
-        Job job = Job.queued(UUID.randomUUID(), type.name(), tenantId, payload, now, MDC.get("trace_id"));
+        Job job = Job.queued(UUID.randomUUID(), type.name(), tenantId, payload, now, MDC.get("traceId"));
         repository.add(job);
         return job.id();
     }
