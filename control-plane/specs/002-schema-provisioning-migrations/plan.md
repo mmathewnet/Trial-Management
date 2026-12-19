@@ -1,14 +1,14 @@
 # 002 Schema provisioning and tenant migrations — Plan
 
-**Spec:** [spec.md](spec.md) · **Tests:** test-spec.md (next, after this plan is approved)
-**Status:** Draft for review · **Date:** 2026-12-19
+**Spec:** [spec.md](spec.md) · **Tests:** [test-spec.md](test-spec.md) · **Tasks:** [tasks.md](tasks.md)
+**Status:** Decisions D1–D14 approved as proposed, 19 Dec 2026 · **Date:** 2026-12-19
 **Governing documents:** constitution (000), ADR-001, ADR-006, ADR-009, ADR-010, ADR-012, ADR-013; spec 001 plan (jobs table, status changes, audit, permissions)
 
-This plan says how spec 002 will be built. It adds no new requirements. Where the spec is silent, depends on a spec that is not built yet, or conflicts with the v1 scope of 19 Dec 2026, the point is listed in section 1 with a proposed default; nothing is built on those points until they are answered.
+This plan says how spec 002 will be built. It adds no new requirements. Where the spec is silent, depends on a spec that is not built yet, or conflicts with the v1 scope of 19 Dec 2026, the point is listed in section 1; all were approved as proposed on 19 Dec 2026.
 
 ---
 
-## 1. Decisions to confirm
+## 1. Decisions (approved 19 Dec 2026)
 
 | # | Question | Proposed default | Source |
 | --- | --- | --- | --- |
