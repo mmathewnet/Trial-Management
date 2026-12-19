@@ -31,9 +31,9 @@ The four blocking questions were answered on 15 Dec 2026, so the build can start
 | 23 | 001 | Store first admin email on the tenant record (exact search only), or only in Keycloak? | Answered 19 Dec 2026: on the tenant record, exact search only |
 | 24 | 001 | Validate `plan_code` before spec 005 exists: fixed configured list? | Answered 19 Dec 2026: configured list |
 | 25 | 001 | Control-plane data: separate database (ADR-002) or `control` schema alongside tenant schemas? | Answered 19 Dec 2026: one database `ctms`, schema `control` (ADR-013) |
-| 27 | 001 | Full lockout (realm disabled, sessions revoked) for suspension after a security incident? v1 suspension is read-only for every reason | No |
-| 28 | 003 | AC-003-6 says a suspended tenant's realm refuses sign-in; spec 001 now keeps suspended tenants read-only with sign-in allowed. Change AC-003-6? | Yes, for spec 003 |
-| 26 | 003, 004 | ADR-004 keeps application roles in the data plane; specs 003/004 keep five roles in Keycloak. Align before planning 003 (see ADR-011) | Yes, for specs 003/004 |
+| 27 | 001 | Full lockout (realm disabled, sessions revoked) for suspension after a security incident? | Answered 19 Dec 2026: no; v1 suspension is read-only for every reason |
+| 28 | 003 | AC-003-6 says a suspended tenant's realm refuses sign-in; spec 001 now keeps suspended tenants read-only with sign-in allowed. Change AC-003-6? | Answered 19 Dec 2026: yes; AC-003-6 and FR-003-4 changed |
+| 26 | 003, 004 | ADR-004 keeps application roles in the data plane; specs 003/004 keep five roles in Keycloak. Align before planning 003 (see ADR-011) | Answered 19 Dec 2026: Keycloak holds only Platform admin, Platform support, Tenant admin; specs 003/004 aligned |
 
 ## Decisions of 16 Dec 2026 (review of specs against root CLAUDE.md and ADRs)
 

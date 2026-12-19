@@ -59,7 +59,7 @@ Offboarding (export, retention, schema drop), renaming slugs, moving tenants bet
 
 ## Open questions
 
-- Resolved 19 Dec 2026 (001-1): suspension blocks writes only. All users of a suspended tenant keep read-only access (log in, read, export). The same applies to suspension for a security incident; a full lockout is a later feature (OPEN-QUESTIONS 27).
+- Resolved 19 Dec 2026 (001-1): suspension blocks writes only. All users of a suspended tenant keep read-only access (log in, read, export). The same applies to suspension for a security incident; there is no full lockout in v1 (OPEN-QUESTIONS 27, decided 19 Dec 2026).
 - Resolved 19 Dec 2026: Platform admin only; Platform support can view.
 - Resolved 19 Dec 2026 (001-3): `first_admin_email` is stored on the tenant record; exact-match search only; masked in logs; shown in the detail view only.
 - Resolved 19 Dec 2026 (001-4): until spec 005, `plan_code` must be one of a configured list (`starter`, `growth`, `enterprise`).

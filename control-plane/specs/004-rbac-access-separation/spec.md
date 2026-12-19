@@ -1,6 +1,6 @@
 # 004 RBAC and access separation
 
-v1 ships five fixed roles: two for our operators in the `platform` realm and three for customers in each tenant realm, and every API endpoint declares which permissions it needs.
+v1 has three coarse roles in Keycloak: two for our operators in the `platform` realm and one, Tenant admin, in each tenant realm. Every API endpoint declares which permissions it needs. Application roles inside the product (such as member, read-only or study roles) are managed in the data plane (ADR-004), not in Keycloak and not by this spec (decided 19 Dec 2026, OPEN-QUESTIONS 26).
 
 ## Role catalogue
 
@@ -9,12 +9,10 @@ v1 ships five fixed roles: two for our operators in the `platform` realm and thr
 | Platform admin | `platform` | Everything in the control plane: create, suspend, reactivate tenants; change plans; run migrations; manage operators | Read tenant business data |
 | Platform support | `platform` | View tenants, jobs, health, audit; retry failed jobs | Create, suspend or change tenants; see secrets |
 | Tenant admin | `t-<slug>` | Manage own users and roles, SSO, settings, branding; view own usage and audit log | Anything outside own tenant; change plan or quotas |
-| Tenant member | `t-<slug>` | Use the product (data plane) | Tenant administration |
-| Read-only | `t-<slug>` | View data and own tenant's settings | Any write |
 
 ## Functional requirements
 
-1. **FR-004-1** Roles are realm roles defined by the realm template; permissions are defined in code as a fixed role-to-permission map (e.g. `tenant:suspend`, `tenant.users:write`, `audit:read`).
+1. **FR-004-1** The three coarse roles are realm roles defined by the realm template; permissions are defined in code as a fixed role-to-permission map (e.g. `tenant:suspend`, `tenant.users:write`, `audit:read`).
 2. **FR-004-2** Every endpoint declares its required permission with an annotation (`@RequiresPermission`); a build-time test fails if any endpoint lacks one.
 3. **FR-004-3** The Platform API (`/api/v1/tenants/**`, `/api/v1/migrations/**`) accepts only `platform` realm tokens. The Tenant API (`/api/v1/tenant/**`, scoped to the caller's own tenant) accepts only tenant realm tokens. A token from the wrong realm gets 403.
 4. **FR-004-4** Platform roles grant no access to tenant business data. Support access to tenant data (impersonation, break-glass) is out of v1.
@@ -26,9 +24,9 @@ v1 ships five fixed roles: two for our operators in the `platform` realm and thr
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/api/v1/tenant/users` | List own tenant's users with roles |
-| POST | `/api/v1/tenant/users` | Invite a user with a role |
-| PUT | `/api/v1/tenant/users/{id}/roles` | Change roles |
+| GET | `/api/v1/tenant/users` | List own tenant's users, showing who is Tenant admin |
+| POST | `/api/v1/tenant/users` | Invite a user, optionally as Tenant admin |
+| PUT | `/api/v1/tenant/users/{id}/roles` | Grant or revoke Tenant admin |
 | POST | `/api/v1/tenant/users/{id}:disable` | Disable a user |
 | GET / POST | `/api/v1/platform/operators` | Manage operators (Platform admin) |
 
@@ -46,5 +44,7 @@ v1 ships five fixed roles: two for our operators in the `platform` realm and thr
 Custom roles, fine-grained permissions per record, support impersonation, delegated admin across tenants.
 
 ## Open questions
+
+- Resolved 19 Dec 2026 (OPEN-QUESTIONS 26): Keycloak holds only Platform admin, Platform support and Tenant admin. The roles Tenant member and Read-only were removed from this spec; application roles and study assignments are the data plane's (ADR-004).
 
 - Resolved 19 Dec 2026 (OPEN-QUESTIONS 11): deferred. No Platform support access to tenant data in v1.
