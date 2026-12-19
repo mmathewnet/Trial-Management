@@ -72,6 +72,10 @@ public class WaveService {
             throw new ValidationException(errors);
         }
 
+        // Checked before anything else: a wave with nothing to migrate is created COMPLETED and would pass the index.
+        if (waves.hasActiveWave()) {
+            throw new ApiProblemException(ProblemType.WAVE_IN_PROGRESS, "A migration wave is already running or paused.");
+        }
         List<WaveRepository.Candidate> live = waves.liveTenants();
         if (live.stream().anyMatch(c -> c.version() < targetVersion - 1)) {
             throw new ApiProblemException(ProblemType.TENANTS_BEHIND,

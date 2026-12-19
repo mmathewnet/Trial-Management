@@ -47,6 +47,114 @@ paths:
           description: OK
       tags:
       - job-controller
+  /api/v1/migrations/status:
+    get:
+      operationId: status
+      parameters:
+      - in: query
+        name: version
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: status
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: "page[size]"
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: "page[after]"
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MigrationStatus"
+          description: OK
+      tags:
+      - migration-controller
+  /api/v1/migrations/waves:
+    post:
+      operationId: start
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartWaveRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/WaveView"
+          description: OK
+      tags:
+      - migration-controller
+  /api/v1/migrations/waves/{id}:
+    get:
+      operationId: wave
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/WaveView"
+          description: OK
+      tags:
+      - migration-controller
+  /api/v1/migrations/waves/{id}:pause:
+    post:
+      operationId: pause
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/WaveView"
+          description: OK
+      tags:
+      - migration-controller
+  /api/v1/migrations/waves/{id}:resume:
+    post:
+      operationId: resume
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/WaveView"
+          description: OK
+      tags:
+      - migration-controller
   /api/v1/tenants:
     get:
       operationId: list
@@ -211,6 +319,27 @@ paths:
       - tenant-directory-controller
 components:
   schemas:
+    Batch:
+      type: object
+      properties:
+        batch:
+          type: integer
+          format: int32
+        failed:
+          type: integer
+          format: int32
+        pending:
+          type: integer
+          format: int32
+        running:
+          type: integer
+          format: int32
+        succeeded:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int32
     CreateTenantRequest:
       type: object
       properties:
@@ -268,6 +397,22 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/StatusHistoryEntry"
+    Item:
+      type: object
+      properties:
+        appliedAt:
+          type: string
+          format: date-time
+        slug:
+          type: string
+        status:
+          type: string
+        tenantId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int32
     JobDetails:
       type: object
       properties:
@@ -301,11 +446,47 @@ components:
           type: string
         type:
           type: string
+    MigrationStatus:
+      type: object
+      properties:
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Item"
+        latestVersion:
+          type: integer
+          format: int32
+        page:
+          $ref: "#/components/schemas/Page"
     Page:
       type: object
       properties:
         next:
           type: string
+    StartWaveRequest:
+      type: object
+      properties:
+        batchSize:
+          type: integer
+          format: int32
+          maximum: 500
+          minimum: 1
+        parallelism:
+          type: integer
+          format: int32
+          maximum: 5
+          minimum: 1
+        targetVersion:
+          type: integer
+          format: int32
+          minimum: 1
+      required:
+      - targetVersion
     StatusChangeRequest:
       type: object
       properties:
@@ -404,6 +585,40 @@ components:
           type: string
         subdomain:
           type: string
+    WaveView:
+      type: object
+      properties:
+        batchSize:
+          type: integer
+          format: int32
+        batches:
+          type: array
+          items:
+            $ref: "#/components/schemas/Batch"
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+        failureThreshold:
+          type: number
+          format: double
+        finishedAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        parallelism:
+          type: integer
+          format: int32
+        pauseReason:
+          type: string
+        status:
+          type: string
+        targetVersion:
+          type: integer
+          format: int32
   securitySchemes:
     bearer:
       bearerFormat: JWT

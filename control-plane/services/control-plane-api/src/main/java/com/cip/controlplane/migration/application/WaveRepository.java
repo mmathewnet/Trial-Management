@@ -43,4 +43,7 @@ public interface WaveRepository {
     void setItemResult(UUID waveId, UUID tenantId, String result);
 
     int pausedWaves();
+
+    /** Whether a wave is running or paused. */
+    boolean hasActiveWave();
 }

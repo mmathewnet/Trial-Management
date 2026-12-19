@@ -111,6 +111,12 @@ class JdbcWaveRepository implements WaveRepository {
         return jdbc.sql("SELECT count(*) FROM control.migration_waves WHERE status = 'PAUSED'").query(Integer.class).single();
     }
 
+    @Override
+    public boolean hasActiveWave() {
+        return jdbc.sql("SELECT count(*) FROM control.migration_waves WHERE status IN ('RUNNING', 'PAUSED')")
+                .query(Integer.class).single() > 0;
+    }
+
     private static WaveRow wave(ResultSet rs, int n) throws SQLException {
         OffsetDateTime finished = rs.getObject("finished_at", OffsetDateTime.class);
         return new WaveRow(rs.getObject("id", UUID.class), rs.getInt("target_version"), rs.getString("status"),

@@ -190,25 +190,8 @@ class WaveTest extends PostgresIntegrationTest {
         return seedWithPrefix("wave", count, status);
     }
 
-    /** Tenants at version 1 with their schema and role, created directly (no provisioning job). */
     private List<UUID> seedWithPrefix(String prefix, int count, String status) {
-        List<UUID> ids = new ArrayList<>();
-        for (int i = 0; i < count; i++) {
-            String slug = prefix + "-" + (char) ('a' + i) + "x";
-            String schema = "tenant_" + slug.replace('-', '_');
-            UUID id = UUID.randomUUID();
-            TestDb.execute("INSERT INTO control.tenants (id, slug, display_name, plan_code, first_admin_email, status, "
-                    + "schema_name, db_role, realm_name, subdomain, created_at, created_by, updated_at) VALUES ('" + id + "', '"
-                    + slug + "', 'Wave', 'growth', 'w@example.test', '" + status + "', '" + schema + "', '" + schema + "_rw', 't-"
-                    + slug + "', '" + slug + "', clock_timestamp(), 'test', now())");
-            ddl.createSchema(schema);
-            ddl.createRoleAndGrants(schema, schema + "_rw");
-            migrator.migrate(schema, 1);
-            ddl.protectChangelog(schema, schema + "_rw");
-            versions.recordCurrent(id, 1, null);
-            ids.add(id);
-        }
-        return ids;
+        return new TenantSeeder(ddl, migrator, versions).seed(prefix, count, status);
     }
 
     private static void forceFailure(UUID tenant) {
