@@ -66,7 +66,8 @@ Tasks run in order. Each one is a single pull request named `001-Tnn: <title>`. 
 
 ### T09 · Create tenant
 - `POST /api/v1/tenants`: validation (slug, reserved, plan code list, email, lengths, unknown properties, 16 KB limit), insert `REQUESTED` + history + audit + `PROVISION` job in one transaction, 409 on duplicate, 202 with `Location`.
-- **Tests:** TS-001-01, TS-001-02, TS-001-19 (with a temporary detail read; full detail in T11), TS-001-25, TS-001-36.
+- **Tests:** TS-001-01, TS-001-02, TS-001-19, TS-001-25, TS-001-36 (slug and display name; the search part comes with T11).
+- Done 19 Dec 2026: `GET /tenants/{id}` (with `currentJob`) was built in full here instead of as a temporary read.
 - **AC:** **AC-001-1** (function), **AC-001-2**.
 
 ### T10 · Idempotent create
@@ -75,8 +76,8 @@ Tasks run in order. Each one is a single pull request named `001-Tnn: <title>`. 
 - **AC:** **AC-001-6**.
 
 ### T11 · Read APIs
-- `GET /tenants/{id}` (with `currentJob`), `GET /tenants` (search, status filter, cursor paging), `GET /tenants/{id}/history`. Email only in the detail view; no infrastructure names in public responses.
-- **Tests:** TS-001-23, TS-001-24, TS-001-34, TS-001-37 (real endpoint).
+- `GET /tenants` (search, status filter, cursor paging), `GET /tenants/{id}/history`. `GET /tenants/{id}` already exists (T09). Email only in the detail view; no infrastructure names in public responses.
+- **Tests:** TS-001-23, TS-001-24, TS-001-34, TS-001-36 (search query), TS-001-37 (real endpoint).
 - **AC:** supports AC-001-7 (history visible).
 
 ### T12 · Status changes

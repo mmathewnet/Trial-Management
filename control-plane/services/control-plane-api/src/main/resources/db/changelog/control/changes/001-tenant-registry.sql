@@ -117,3 +117,8 @@ GRANT SELECT, INSERT, UPDATE ON control.tenants, control.jobs, control.idempoten
 GRANT DELETE ON control.idempotency_keys TO cp_app;
 GRANT SELECT, INSERT ON control.tenant_status_history, control.audit_events TO cp_app;
 --rollback REVOKE ALL ON control.tenants, control.jobs, control.idempotency_keys, control.tenant_status_history, control.audit_events FROM cp_app;
+
+--changeset cip:001-jobs-tenant-idx
+--comment: Finds a tenant's current job for the tenant detail view (task T09).
+CREATE INDEX jobs_tenant_idx ON control.jobs (tenant_id, created_at);
+--rollback DROP INDEX control.jobs_tenant_idx;

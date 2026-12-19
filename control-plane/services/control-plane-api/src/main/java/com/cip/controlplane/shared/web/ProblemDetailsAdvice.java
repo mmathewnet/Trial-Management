@@ -10,6 +10,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,9 +21,11 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import com.cip.controlplane.shared.error.ApiProblemException;
+import com.cip.controlplane.shared.error.FieldError;
 import com.cip.controlplane.shared.error.ProblemType;
 
 import jakarta.servlet.http.HttpServletRequest;
+import tools.jackson.databind.exc.UnrecognizedPropertyException;
 
 /**
  * Turns every exception raised while handling a request into an RFC 9457 problem (constitution 2.3). Exception
@@ -52,10 +55,31 @@ public class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        List<Problems.FieldError> errors = ex.getBindingResult().getFieldErrors().stream()
-                .map(e -> new Problems.FieldError(e.getField(), e.getDefaultMessage()))
+        List<FieldError> errors = ex.getBindingResult().getFieldErrors().stream()
+                .map(e -> new FieldError(e.getField(), e.getDefaultMessage()))
                 .toList();
         return widen(Problems.validation(servletRequest(request), errors));
+    }
+
+    /**
+     * An unreadable body: too large while streaming (413), an unknown property (422 naming it, plan section 10), or
+     * anything else (422 without details, since parser messages reveal internals).
+     */
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        HttpServletRequest servletRequest = servletRequest(request);
+        for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+            if (cause instanceof RequestBodyTooLargeException) {
+                return widen(Problems.response(ProblemType.PAYLOAD_TOO_LARGE, servletRequest,
+                        servletRequest.getRequestURI()));
+            }
+            if (cause instanceof UnrecognizedPropertyException unknown) {
+                return widen(Problems.validation(servletRequest,
+                        List.of(new FieldError(unknown.getPropertyName(), "is not a known property"))));
+            }
+        }
+        return handleExceptionInternal(ex, null, headers, status, request);
     }
 
     /** A malformed id in the path is answered exactly like an unknown id (plan section 9, TS-001-37). */

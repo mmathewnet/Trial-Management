@@ -170,6 +170,7 @@ CREATE TABLE control.jobs (
   trace_id    varchar(32)
 );
 CREATE INDEX jobs_ready_idx ON control.jobs (run_after) WHERE status = 'QUEUED';
+CREATE INDEX jobs_tenant_idx ON control.jobs (tenant_id, created_at);   -- current job in the tenant detail (T09)
 
 CREATE TABLE control.audit_events (
   id          uuid PRIMARY KEY,

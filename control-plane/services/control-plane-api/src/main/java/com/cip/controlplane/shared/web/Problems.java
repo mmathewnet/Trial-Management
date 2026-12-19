@@ -10,8 +10,10 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 
+import com.cip.controlplane.shared.error.FieldError;
 import com.cip.controlplane.shared.error.ProblemType;
 import com.cip.controlplane.shared.error.ResourceNotFoundException;
+import com.cip.controlplane.shared.error.ValidationException;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -25,10 +27,6 @@ public final class Problems {
     public static final String ERRORS = "errors";
 
     private Problems() {
-    }
-
-    /** A field-level validation error: the field name and a fixed message, never the rejected value. */
-    public record FieldError(String field, String message) {
     }
 
     public static ResponseEntity<ProblemDetail> response(ProblemType type, String detail, HttpServletRequest request,
@@ -72,7 +70,7 @@ public final class Problems {
     /** Fixed detail text for problems raised by the framework rather than by our own code. */
     public static String defaultDetail(ProblemType type) {
         return switch (type) {
-            case VALIDATION_ERROR -> "The request is not valid.";
+            case VALIDATION_ERROR -> ValidationException.DETAIL;
             case NOT_FOUND -> ResourceNotFoundException.DETAIL;
             case METHOD_NOT_ALLOWED -> "This method is not supported for this resource.";
             case NOT_ACCEPTABLE -> "The requested response format is not available.";
