@@ -63,6 +63,27 @@ class JdbcTenantRepository implements TenantRepository {
         return jdbc.sql(SELECT + " WHERE id = ?").param(id).query(JdbcTenantRepository::map).optional();
     }
 
+    @Override
+    public Optional<Tenant> lockForUpdate(UUID id) {
+        // A 64-bit key from the UUID; a rare collision only makes two tenants wait for each other (plan section 14).
+        long key = id.getMostSignificantBits() ^ id.getLeastSignificantBits();
+        jdbc.sql("SELECT pg_advisory_xact_lock(?)").param(key).query((rs, n) -> 1).list();
+        return jdbc.sql(SELECT + " WHERE id = ? FOR UPDATE").param(id).query(JdbcTenantRepository::map).optional();
+    }
+
+    @Override
+    public void updateStatus(Tenant tenant) {
+        int updated = jdbc.sql("""
+                UPDATE control.tenants SET status = ?, updated_at = ?, version = version + 1
+                WHERE id = ? AND version = ?
+                """)
+                .params(tenant.status().name(), utc(tenant.updatedAt()), tenant.id(), tenant.version())
+                .update();
+        if (updated != 1) {
+            throw new IllegalStateException("Tenant changed concurrently despite the lock");
+        }
+    }
+
     /**
      * Builds the query from fixed SQL fragments only; every value, including the search text, is a bound
      * parameter. LIKE wildcards in the search text are escaped, so it matches literally (TS-001-36).

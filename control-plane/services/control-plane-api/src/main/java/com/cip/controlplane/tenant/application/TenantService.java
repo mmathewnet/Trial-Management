@@ -12,6 +12,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.cip.controlplane.audit.application.AuditEntry;
@@ -27,8 +30,10 @@ import com.cip.controlplane.shared.error.ResourceNotFoundException;
 import com.cip.controlplane.shared.error.ValidationException;
 import com.cip.controlplane.shared.security.CurrentActor;
 import com.cip.controlplane.tenant.domain.InvalidSlugException;
+import com.cip.controlplane.tenant.domain.InvalidTransitionException;
 import com.cip.controlplane.tenant.domain.Slug;
 import com.cip.controlplane.tenant.domain.SlugTakenException;
+import com.cip.controlplane.tenant.domain.StatusChange;
 import com.cip.controlplane.tenant.domain.StatusHistoryRepository;
 import com.cip.controlplane.tenant.domain.Tenant;
 import com.cip.controlplane.tenant.domain.TenantRepository;
@@ -59,9 +64,12 @@ public class TenantService {
     private final CurrentActor currentActor;
     private final TenantProperties properties;
     private final Clock clock;
+    private final TransactionTemplate transaction;
+    private final TransactionTemplate separateTransaction;
 
     public TenantService(TenantRepository tenants, StatusHistoryRepository history, AuditRecorder audit, JobQueue jobs,
-            JobLookup jobLookup, CurrentActor currentActor, TenantProperties properties, Clock clock) {
+            JobLookup jobLookup, CurrentActor currentActor, TenantProperties properties, Clock clock,
+            PlatformTransactionManager transactionManager) {
         this.tenants = tenants;
         this.history = history;
         this.audit = audit;
@@ -70,6 +78,9 @@ public class TenantService {
         this.currentActor = currentActor;
         this.properties = properties;
         this.clock = clock;
+        this.transaction = new TransactionTemplate(transactionManager);
+        this.separateTransaction = new TransactionTemplate(transactionManager);
+        this.separateTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     /**
@@ -111,10 +122,73 @@ public class TenantService {
     /** The tenant with its current job (plan section 9). */
     @Transactional(readOnly = true)
     public TenantDetails get(UUID id) {
-        Tenant tenant = tenants.findById(id).orElseThrow(ResourceNotFoundException::new);
+        return details(tenants.findById(id).orElseThrow(ResourceNotFoundException::new));
+    }
+
+    /** {@code ACTIVE → SUSPENDED}: the tenant becomes read-only in the data plane (FR-001-5). */
+    public TenantDetails suspend(UUID id, String reason) {
+        return changeStatus(id, TenantStatus.ACTIVE, TenantStatus.SUSPENDED, reason, "tenant.suspend");
+    }
+
+    /** {@code SUSPENDED → ACTIVE}: writes are allowed again (FR-001-6). */
+    public TenantDetails reactivate(UUID id, String reason) {
+        return changeStatus(id, TenantStatus.SUSPENDED, TenantStatus.ACTIVE, reason, "tenant.reactivate");
+    }
+
+    /** For spec 002: provisioning starts, or restarts after a failure. */
+    public void markProvisioning(UUID id) {
+        // From REQUESTED, or from FAILED on retry: the lifecycle table alone decides.
+        changeStatus(id, null, TenantStatus.PROVISIONING, null, "tenant.provision");
+    }
+
+    /** For spec 002: every provisioning step is done. */
+    public void markActive(UUID id) {
+        changeStatus(id, TenantStatus.PROVISIONING, TenantStatus.ACTIVE, null, "tenant.activate");
+    }
+
+    /** For spec 002: a provisioning step failed. */
+    public void markFailed(UUID id, String reason) {
+        changeStatus(id, TenantStatus.PROVISIONING, TenantStatus.FAILED, reason, "tenant.fail");
+    }
+
+    /**
+     * The one way a status changes (FR-001-3, -7; plan section 6). {@code expectedFrom} pins the action to its
+     * source status (reactivate is {@code SUSPENDED → ACTIVE} only), or is {@code null} to rely on the lifecycle. Status, history and audit event are written in
+     * one transaction under the tenant lock. A transition the lifecycle does not allow rolls back, is audited as
+     * {@code DENIED} in a separate transaction, and is answered with 409 {@code invalid-transition}.
+     */
+    private TenantDetails changeStatus(UUID id, TenantStatus expectedFrom, TenantStatus target, String reason,
+            String action) {
+        String actor = currentActor.get().id();
+        try {
+            return transaction.execute(status -> {
+                Tenant tenant = tenants.lockForUpdate(id).orElseThrow(ResourceNotFoundException::new);
+                Map<String, Object> before = snapshot(tenant);
+                StatusChange change = expectedFrom == null
+                        ? tenant.transitionTo(target, reason, actor, clock.instant())
+                        : tenant.transitionFrom(expectedFrom, target, reason, actor, clock.instant());
+                tenants.updateStatus(tenant);
+                history.append(change, MDC.get("request_id"));
+                audit.record(new AuditEntry(action, "tenant/" + id, id, before, snapshot(tenant), AuditResult.SUCCESS));
+                LOG.info("Tenant {} changed from {} to {}", id, change.from(), change.to());
+                return details(tenant);
+            });
+        } catch (InvalidTransitionException refused) {
+            separateTransaction.executeWithoutResult(status -> audit.record(new AuditEntry(action, "tenant/" + id, id,
+                    Map.of("status", refused.from().name()), null, AuditResult.DENIED)));
+            LOG.warn("Tenant {}: change from {} to {} refused", id, refused.from(), refused.to());
+            throw new ApiProblemException(ProblemType.INVALID_TRANSITION,
+                    "The tenant's current status does not allow this change.",
+                    Map.of("currentStatus", refused.from().name()));
+        } catch (IllegalArgumentException invalidReason) {
+            throw new ValidationException(List.of(new FieldError("reason", "is required, at most 500 characters")));
+        }
+    }
+
+    private TenantDetails details(Tenant tenant) {
         return new TenantDetails(tenant.id(), tenant.slug().value(), tenant.displayName(), tenant.planCode(),
                 tenant.status().name(), tenant.slug().subdomain(), tenant.firstAdminEmail(), tenant.createdAt(),
-                tenant.updatedAt(), jobLookup.currentJob(id).orElse(null));
+                tenant.updatedAt(), jobLookup.currentJob(tenant.id()).orElse(null));
     }
 
     /**

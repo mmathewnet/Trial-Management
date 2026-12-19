@@ -84,6 +84,19 @@ public final class Tenant {
     }
 
     /** Suspend and reactivate need a reason (FR-001-3); other reasons are optional. */
+    /**
+     * Like {@link #transitionTo}, but only from {@code expectedFrom}. An action such as "reactivate" means
+     * {@code SUSPENDED → ACTIVE} only, although {@code PROVISIONING → ACTIVE} is also a legal transition.
+     */
+    public StatusChange transitionFrom(TenantStatus expectedFrom, TenantStatus target, String reason, String actor,
+                                       Instant now) {
+        Objects.requireNonNull(expectedFrom, "expectedFrom");
+        if (status != expectedFrom) {
+            throw new InvalidTransitionException(status, target);
+        }
+        return transitionTo(target, reason, actor, now);
+    }
+
     private String checkReason(TenantStatus target, String reason) {
         boolean required = target == TenantStatus.SUSPENDED || status == TenantStatus.SUSPENDED;
         if (reason == null || reason.isBlank()) {

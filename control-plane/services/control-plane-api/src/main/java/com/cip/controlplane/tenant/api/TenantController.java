@@ -106,7 +106,24 @@ public class TenantController {
     @GetMapping("/{id}")
     @RequiresPermission(Permission.TENANT_READ)
     public TenantDetailResponse get(@PathVariable UUID id) {
-        TenantDetails t = tenants.get(id);
+        return toResponse(tenants.get(id));
+    }
+
+    /** Suspend: the tenant becomes read-only (FR-001-5, plan D6). Synchronous, so 200 with the tenant. */
+    @PostMapping("/{id}:suspend")
+    @RequiresPermission(Permission.TENANT_SUSPEND)
+    public TenantDetailResponse suspend(@PathVariable UUID id, @Valid @RequestBody StatusChangeRequest request) {
+        return toResponse(tenants.suspend(id, request.reason()));
+    }
+
+    /** Reactivate: writes are allowed again (FR-001-6). */
+    @PostMapping("/{id}:reactivate")
+    @RequiresPermission(Permission.TENANT_REACTIVATE)
+    public TenantDetailResponse reactivate(@PathVariable UUID id, @Valid @RequestBody StatusChangeRequest request) {
+        return toResponse(tenants.reactivate(id, request.reason()));
+    }
+
+    private static TenantDetailResponse toResponse(TenantDetails t) {
         TenantDetailResponse.CurrentJob job = t.currentJob() == null ? null
                 : new TenantDetailResponse.CurrentJob(t.currentJob().id(), t.currentJob().type(), t.currentJob().status());
         return new TenantDetailResponse(t.id(), t.slug(), t.displayName(), t.planCode(), t.status(), t.subdomain(),

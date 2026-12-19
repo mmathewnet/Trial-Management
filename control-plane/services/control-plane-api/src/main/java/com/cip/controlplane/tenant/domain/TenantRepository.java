@@ -16,6 +16,15 @@ public interface TenantRepository {
 
     Optional<Tenant> findById(UUID id);
 
+    /**
+     * Locks the tenant for a status change: a transaction-scoped advisory lock on the tenant id (constitution 3.3),
+     * then the row itself. Must run inside a transaction.
+     */
+    Optional<Tenant> lockForUpdate(UUID id);
+
+    /** Saves the tenant's status after a transition. */
+    void updateStatus(Tenant tenant);
+
     /** One page of the search, in creation order. */
     List<Tenant> search(TenantSearch search);
 }

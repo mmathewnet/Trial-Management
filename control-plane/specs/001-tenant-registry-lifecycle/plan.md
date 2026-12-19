@@ -95,7 +95,7 @@ ACTIVE       → SUSPENDED
 SUSPENDED    → ACTIVE
 ```
 
-`Tenant.transitionTo(target, reason, actor)` returns a `StatusChange` or throws `InvalidTransitionException`. The domain has no Spring or database dependencies.
+`Tenant.transitionTo(target, reason, actor)` returns a `StatusChange` or throws `InvalidTransitionException`. The domain has no Spring or database dependencies. `Tenant.transitionFrom(expectedFrom, target, …)` (T12) also pins the source status, because an action means one transition: reactivate is `SUSPENDED → ACTIVE` only, although `PROVISIONING → ACTIVE` is legal for `markActive`; `markActive` and `markFailed` require `PROVISIONING`, suspend requires `ACTIVE`; `markProvisioning` relies on the table alone (`REQUESTED` or `FAILED`).
 
 **`Tenant`** (aggregate): `id`, `slug`, `displayName`, `planCode`, `firstAdminEmail` (D2), `status`, derived names, `createdAt`, `createdBy`, `updatedAt`, `version`.
 

@@ -186,4 +186,29 @@ class TenantTest {
         assertThat(tenant.version()).isEqualTo(3);
         assertThat(tenant.updatedAt()).isEqualTo(T1);
     }
+
+    @Test
+    @DisplayName("T12 (domain) a transition from an expected status succeeds")
+    void transitionFromExpectedStatus() {
+        Tenant tenant = tenantIn(SUSPENDED);
+
+        StatusChange change = tenant.transitionFrom(SUSPENDED, ACTIVE, "paid", ACTOR, T1);
+
+        assertThat(change.from()).isEqualTo(SUSPENDED);
+        assertThat(tenant.status()).isEqualTo(ACTIVE);
+    }
+
+    @Test
+    @DisplayName("T12 (domain) reactivating a PROVISIONING tenant is refused although PROVISIONING -> ACTIVE is legal")
+    void transitionFromUnexpectedStatus() {
+        Tenant tenant = tenantIn(PROVISIONING);
+
+        assertThatThrownBy(() -> tenant.transitionFrom(SUSPENDED, ACTIVE, "paid", ACTOR, T1))
+            .isInstanceOf(InvalidTransitionException.class)
+            .satisfies(e -> {
+                assertThat(((InvalidTransitionException) e).from()).isEqualTo(PROVISIONING);
+                assertThat(((InvalidTransitionException) e).to()).isEqualTo(ACTIVE);
+            });
+        assertThat(tenant.status()).isEqualTo(PROVISIONING);
+    }
 }
