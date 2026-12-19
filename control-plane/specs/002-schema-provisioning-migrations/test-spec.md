@@ -14,7 +14,7 @@ Same levels and tools as spec 001 (test spec 001 section 1): unit (plain Java), 
 ## 2. Test environment and fixtures
 
 - **PostgreSQL** container bootstrapped by `local/db/bootstrap.sql` (spec 001 T02); the service connects as `cp_app` and, for provisioning, as `cp_provisioner` (plan D5).
-- **Tenant changelog:** the real `libs/tenant-schema` artifact (`v1`). Wave tests add a test-only changelog `v2` (one new nullable column on `tenant_schema_info`) and, for forced failures, a `v2` variant that fails for chosen schemas (a precondition on a marker row inserted by the test).
+- **Tenant changelog:** the real `libs/tenant-schema` artifact (`v1`). Wave tests add a test-only changelog `v2` (one new nullable column on `tenant_schema_info`, one reference-data changeset). A forced failure is a marker table `force_migration_failure` created in the tenant's schema by the test; a precondition of `v2` refuses to run while it exists (a table, not a row, because Liquibase may evaluate preconditions before earlier changesets of the same run).
 - **Fault injection:** a test-only `StepHandler` decorator that makes a named step fail N times, or forever, before delegating (plan section 10).
 - **Fast retries:** tests set the backoff to 50 ms / 100 ms / 200 ms and the lease to 2 s; the production values (2 s / 8 s / 30 s, 60 s lease) are asserted separately (TS-002-21).
 - **Tenant fixture:** tenants are created through spec 001's `TenantService.create` so jobs, history and audit rows are realistic.

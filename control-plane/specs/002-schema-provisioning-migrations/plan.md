@@ -121,6 +121,7 @@ CREATE TABLE control.migration_waves (
   parallelism       int          NOT NULL DEFAULT 5,
   failure_threshold numeric(4,3) NOT NULL DEFAULT 0.05,
   pause_reason      varchar(200),
+  checked_batch     int          NOT NULL DEFAULT -1,     -- last batch judged by the pause rule (T07)
   created_by        varchar(200) NOT NULL,
   created_at        timestamptz  NOT NULL,
   finished_at       timestamptz
@@ -167,7 +168,7 @@ Status, history and audit of every tenant status change come from spec 001's `ch
 1. `POST /migrations/waves {targetVersion}`: refused with 409 `tenants-behind` if a tenant is below `targetVersion − 1`, 409 `wave-in-progress` if a wave is running or paused, 422 if the version is not in the artifact.
 2. Selected tenants: `ACTIVE` and `SUSPENDED`, below the target, not already `MIGRATION_FAILED` at the target. Batch 0 is one canary tenant; the rest are cut into batches of 50.
 3. The orchestrator enqueues a `MIGRATE` job per tenant of the current batch; the worker runs at most 5 at a time; each sets `MIGRATING`, runs `update-to-tag`, then `CURRENT` or `MIGRATION_FAILED`.
-4. When a batch finishes: failures above 5 % → wave `PAUSED`, alert (D14); a failed canary always pauses. Otherwise the next batch.
+4. When a batch finishes, before the next one starts, the pause rule judges it once: failures above 5 % → wave `PAUSED`, alert (D14); a failed canary always pauses. Failures in the last batch complete the wave with the failed tenants flagged, since pausing would protect no one (decided in T07). The judged batch is recorded (`migration_waves.checked_batch`), so a resumed wave continues past it.
 5. `:pause` stops new batches (running jobs finish); `:resume` continues. When no batch is left the wave is `COMPLETED`.
 6. A `MIGRATION_FAILED` tenant stays usable on its old version (D10); after a fix it is retried with `POST /jobs/{id}:retry`.
 

@@ -84,3 +84,8 @@ CREATE TABLE control.migration_wave_tenants (
 GRANT SELECT, INSERT, UPDATE ON control.provisioning_job_steps, control.tenant_schema_versions,
   control.migration_waves, control.migration_wave_tenants TO cp_app;
 --rollback REVOKE ALL ON control.provisioning_job_steps, control.tenant_schema_versions, control.migration_waves, control.migration_wave_tenants FROM cp_app;
+
+--changeset cip:002-wave-checked-batch
+--comment: The last batch the pause rule has judged; resuming a paused wave continues past it (task T07).
+ALTER TABLE control.migration_waves ADD COLUMN checked_batch int NOT NULL DEFAULT -1;
+--rollback ALTER TABLE control.migration_waves DROP COLUMN checked_batch;

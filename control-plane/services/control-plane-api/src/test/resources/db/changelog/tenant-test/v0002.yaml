@@ -3,6 +3,13 @@ databaseChangeLog:
   - changeSet:
       id: v0002-note
       author: test
+      # Forced failure for wave tests: a tenant schema holding the marker table force_migration_failure cannot migrate.
+      # (A table, not a row: Liquibase can evaluate preconditions before earlier changesets of the same run.)
+      preConditions:
+        - onFail: HALT
+        - not:
+            - tableExists:
+                tableName: force_migration_failure
       changes:
         - addColumn:
             tableName: tenant_schema_info
