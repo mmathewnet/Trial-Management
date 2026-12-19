@@ -33,7 +33,7 @@ The script is safe to run again. It only runs on its own when the data volume is
 
 [`keycloak/platform-realm.json`](keycloak/platform-realm.json) defines realm `platform` with:
 
-- realm roles `platform-admin` and `platform-support` (names may be refined in task T07)
+- realm roles `platform-admin` (Platform admin) and `platform-support` (Platform support)
 - client scopes `tenants:write`, `tenants:read` and `directory:read`
 - service-account clients `crm-writer`, `crm-reader` and `dp-service`
 

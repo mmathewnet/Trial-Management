@@ -24,7 +24,8 @@ No mocks for PostgreSQL or Keycloak in any test that touches identity or isolati
 
 - **PostgreSQL** container (16+), database `ctms`, Liquibase control track applied at start; roles `cp_migrator`, `cp_app`, `cp_provisioner` and `dp_app` created by the same bootstrap script as production (ADR-013); the service connects as `cp_app`.
 - **Keycloak** container with realm `platform` imported from `src/test/resources/keycloak/platform-realm.json`:
-  - users `pa-user` (Platform admin), `ps-user` (Platform support)
+  - realm roles `platform-admin` and `platform-support`
+  - users `pa-user` (role `platform-admin`), `ps-user` (role `platform-support`)
   - clients `crm-writer` (scope `tenants:write`), `crm-reader` (scope `tenants:read`), `dp-service` (scope `directory:read`)
 - **Tenant realm fixture**: for identity tests, realm `t-<slug>` with one user `member1` is created directly through the Keycloak admin API (realm creation belongs to spec 003).
 - **Tenant fixture** helper `givenTenant(status)`: inserts a tenant in the requested status through the application service (not raw SQL), so history and audit rows are realistic.
