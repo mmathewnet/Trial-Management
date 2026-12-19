@@ -1,0 +1,34 @@
+package com.cip.controlplane.architecture;
+
+import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.junit.AnalyzeClasses;
+import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchRule;
+
+/**
+ * Spec 001, task T03: applies the architecture rules to all production classes on every build.
+ * Each field name carries its test-spec id.
+ */
+@AnalyzeClasses(packages = "com.cip.controlplane", importOptions = ImportOption.DoNotIncludeTests.class)
+class ArchitectureTest {
+
+    @ArchTest
+    static final ArchRule TS_001_50_domain_is_framework_free = ArchitectureRules.DOMAIN_IS_FRAMEWORK_FREE;
+
+    @ArchTest
+    static final ArchRule TS_001_51_api_does_not_use_infrastructure = ArchitectureRules.API_DOES_NOT_USE_INFRASTRUCTURE;
+
+    @ArchTest
+    static final ArchRule TS_001_52_modules_meet_only_through_application =
+        ArchitectureRules.MODULES_MEET_ONLY_THROUGH_APPLICATION;
+
+    @ArchTest
+    static final ArchRule TS_001_52_no_cycles_between_modules = ArchitectureRules.NO_CYCLES_BETWEEN_MODULES;
+
+    @ArchTest
+    static final ArchRule TS_001_54_only_domain_writes_status = ArchitectureRules.ONLY_DOMAIN_WRITES_STATUS;
+
+    @ArchTest
+    static final ArchRule TS_001_54_only_repositories_restore_tenants =
+        ArchitectureRules.ONLY_REPOSITORIES_RESTORE_TENANTS;
+}
