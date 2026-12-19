@@ -146,6 +146,11 @@ class JdbcJobRepository implements JobRepository {
     }
 
     @Override
+    public void setTraceId(UUID jobId, String traceId) {
+        jdbc.sql("UPDATE control.jobs SET trace_id = ? WHERE id = ?").params(traceId, jobId).update();
+    }
+
+    @Override
     public Optional<Job> lockForRetry(UUID id) {
         return jdbc.sql("SELECT " + COLUMNS + " FROM control.jobs WHERE id = ? FOR UPDATE").param(id).query(this::map).optional();
     }

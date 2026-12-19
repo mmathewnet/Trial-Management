@@ -11,6 +11,9 @@ import java.util.HexFormat;
 import java.util.Map;
 
 import org.testcontainers.containers.Container.ExecResult;
+
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.MountableFile;
@@ -35,6 +38,12 @@ public final class PostgresTestDatabase {
             "dp_app", randomPassword());
 
     private static final PostgreSQLContainer CONTAINER = start();
+
+    /**
+     * Pooled superuser connections for test fixtures and checks. Opening a new connection for every check (tests
+     * poll while jobs run) overwhelms Docker Desktop's port forwarding on Windows.
+     */
+    private static final HikariDataSource SUPERUSER_POOL = superuserPool();
 
     private PostgresTestDatabase() {
     }
@@ -83,9 +92,20 @@ public final class PostgresTestDatabase {
         return DriverManager.getConnection(jdbcUrl(), role, password(role));
     }
 
-    /** Connects to {@code ctms} as the container superuser, for test fixtures only. */
+    /** Connects to {@code ctms} as the container superuser, for test fixtures only (pooled). */
     public static Connection connectAsSuperuser() throws SQLException {
-        return DriverManager.getConnection(jdbcUrl(), CONTAINER.getUsername(), CONTAINER.getPassword());
+        return SUPERUSER_POOL.getConnection();
+    }
+
+    private static HikariDataSource superuserPool() {
+        HikariConfig config = new HikariConfig();
+        config.setJdbcUrl(jdbcUrl());
+        config.setUsername(CONTAINER.getUsername());
+        config.setPassword(CONTAINER.getPassword());
+        config.setMaximumPoolSize(4);
+        config.setMinimumIdle(1);
+        config.setPoolName("test-superuser");
+        return new HikariDataSource(config);
     }
 
     /**

@@ -112,6 +112,14 @@ class JdbcWaveRepository implements WaveRepository {
     }
 
     @Override
+    public java.util.Map<Integer, Long> versionCounts() {
+        java.util.Map<Integer, Long> counts = new java.util.TreeMap<>();
+        jdbc.sql("SELECT version, count(*) AS n FROM control.tenant_schema_versions GROUP BY version")
+                .query((rs, n) -> counts.put(rs.getInt("version"), rs.getLong("n"))).list();
+        return counts;
+    }
+
+    @Override
     public boolean hasActiveWave() {
         return jdbc.sql("SELECT count(*) FROM control.migration_waves WHERE status IN ('RUNNING', 'PAUSED')")
                 .query(Integer.class).single() > 0;

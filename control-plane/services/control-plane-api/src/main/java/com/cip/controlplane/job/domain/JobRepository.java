@@ -35,6 +35,9 @@ public interface JobRepository {
     /** Records the step's outcome; {@code note} (a redacted error or a skip reason) replaces the stored one if not null. */
     void finishStep(UUID jobId, String step, StepStatus status, String note, Instant now);
 
+    /** Records the trace of the job's current run (FR-008-6). */
+    void setTraceId(UUID jobId, String traceId);
+
     /** Reads the job and locks its row for the rest of the transaction (retry). */
     Optional<Job> lockForRetry(UUID id);
 

@@ -71,6 +71,10 @@ management:
       show-details: never
 
 logging:
+  level:
+    # Liquibase's own INFO messages name tenant schemas, which must not appear in logs (ADR-009 §4.1). Tenant
+    # migration failures are logged by our runner, redacted (plan 002 D13).
+    liquibase: WARN
   # Structured JSON logs (spec 008, FR-008-3). Fields such as tenant_id and request_id are added in later tasks.
   structured:
     format:

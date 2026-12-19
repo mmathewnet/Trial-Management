@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.annotation.DirtiesContext;
 
 import com.cip.controlplane.provisioning.application.ProvisioningJob;
 import com.cip.controlplane.support.PostgresIntegrationTest;
@@ -35,6 +36,8 @@ import com.cip.controlplane.tenant.application.TenantService;
  * TS-002-31, TS-002-33.
  */
 @Tag("acceptance")
+// Closed after the class: its job worker / orchestrator must not keep running during other tests.
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @SpringBootTest(properties = "cp.jobs.worker-enabled=true")
 class ProvisioningTest extends PostgresIntegrationTest {
 

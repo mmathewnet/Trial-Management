@@ -20,6 +20,7 @@ Same levels and tools as spec 001 (test spec 001 section 1): unit (plain Java), 
 - **Tenant fixture:** tenants are created through spec 001's `TenantService.create` so jobs, history and audit rows are realistic.
 - **Schema comparison helper:** a snapshot of one tenant schema (tables, columns, owner, grants, default privileges, `databasechangelog` ids) and of its control rows, used to compare "retried run" with "clean run".
 - Each test class drops the tenant schemas and roles it created (as superuser) and truncates the control tables.
+- Test classes that switch on the job worker or the wave orchestrator close their Spring context after the class (`@DirtiesContext`), so no background worker keeps running during other tests (found in T09). Superuser checks use a small connection pool: opening a connection per check overwhelms Docker Desktop's port forwarding on Windows.
 
 ## 3. Naming and conventions
 

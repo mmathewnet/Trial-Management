@@ -205,7 +205,7 @@ New problem types: `job-in-progress`, `invalid-job-state`, `tenants-behind`, `wa
 
 - Spans: one per job run and one per step, attributes `job_id`, `job_type`, `step`, `tenant_id`; the job keeps its `trace_id` (FR-008-6).
 - Metrics (D14): `cp_jobs_total{type,result}`, `cp_job_attempts{type}`, `cp_job_duration_seconds{type}` (histogram; AC-002-1 p95), `cp_migration_waves_paused`, `cp_tenant_schema_versions{version}` (gauge: tenants per version). No slug or name as a label.
-- Logs: one `INFO` line per step start and end, `ERROR` per failed job and paused wave, all with `job_id` and `tenant_id`.
+- Logs: one `INFO` line per step start and end, `ERROR` per failed job and paused wave, all with `job_id` and `tenant_id`. Liquibase's own logging is set to `WARN`: its `INFO` messages name tenant schemas (T09). A job's failure handling (for example tenant `FAILED`) runs before the job is marked `FAILED`, so whoever sees a failed job also sees its consequences (T09).
 
 ---
 

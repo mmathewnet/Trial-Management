@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
@@ -45,6 +46,8 @@ import io.micrometer.core.instrument.MeterRegistry;
  */
 @Tag("acceptance")
 @ExtendWith(OutputCaptureExtension.class)
+// Closed after the class: its job worker / orchestrator must not keep running during other tests.
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @SpringBootTest(properties = {"cp.jobs.worker-enabled=true", "cp.migration.orchestrator-enabled=true",
         "cp.provisioning.changelog=db/changelog/tenant-test/db.changelog-tenant.yaml"})
 class WaveTest extends PostgresIntegrationTest {

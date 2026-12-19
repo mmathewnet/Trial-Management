@@ -44,6 +44,9 @@ public interface WaveRepository {
 
     int pausedWaves();
 
+    /** Tenants per schema version. */
+    java.util.Map<Integer, Long> versionCounts();
+
     /** Whether a wave is running or paused. */
     boolean hasActiveWave();
 }

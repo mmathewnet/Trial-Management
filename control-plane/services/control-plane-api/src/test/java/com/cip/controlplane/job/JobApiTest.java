@@ -28,6 +28,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -56,6 +57,8 @@ import tools.jackson.databind.JsonNode;
  * <p>Spec 002, task T06: TS-002-02 (AC-002-2), TS-002-04 (AC-002-4), TS-002-25, TS-002-27 (part), TS-002-36 (part).
  */
 @Tag("acceptance")
+// Closed after the class: its job worker / orchestrator must not keep running during other tests.
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "cp.jobs.worker-enabled=true")
 class JobApiTest extends KeycloakIntegrationTest {
 

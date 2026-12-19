@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.annotation.DirtiesContext;
 
 import com.cip.controlplane.provisioning.application.SchemaMigrator;
 import com.cip.controlplane.provisioning.application.TenantDdl;
@@ -35,6 +36,8 @@ import tools.jackson.databind.JsonNode;
  *
  * <p>Spec 002, task T08: TS-002-17, TS-002-20, TS-002-26, TS-002-27 (part), TS-002-36 (part).
  */
+// Closed after the class: its job worker / orchestrator must not keep running during other tests.
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"cp.jobs.worker-enabled=true",
         "cp.migration.orchestrator-enabled=true", "cp.provisioning.changelog=db/changelog/tenant-test/db.changelog-tenant.yaml"})
 class MigrationApiTest extends KeycloakIntegrationTest {

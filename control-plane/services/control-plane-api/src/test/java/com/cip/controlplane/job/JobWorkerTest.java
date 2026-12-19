@@ -14,6 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -28,6 +29,8 @@ import com.cip.controlplane.support.TestDb;
  *
  * <p>Spec 002, task T04: TS-002-10, TS-002-12, TS-002-13, TS-002-24 (part).
  */
+// Closed after the class: its job worker / orchestrator must not keep running during other tests.
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @SpringBootTest(properties = "cp.jobs.worker-enabled=true")
 class JobWorkerTest extends PostgresIntegrationTest {
 
