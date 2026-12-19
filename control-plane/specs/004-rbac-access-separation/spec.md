@@ -2,6 +2,8 @@
 
 v1 has three coarse roles in Keycloak: two for our operators in the `platform` realm and one, Tenant admin, in each tenant realm. Every API endpoint declares which permissions it needs. Application roles inside the product (such as member, read-only or study roles) are managed in the data plane (ADR-004), not in Keycloak and not by this spec (decided 19 Dec 2026, OPEN-QUESTIONS 26).
 
+**v1 scope (basic control plane, decided 19 Dec 2026):** the whole spec is v1. The tenant user API is available in v1 without a portal; the Tenant Admin Portal screens for it come in v2 (spec 010).
+
 ## Role catalogue
 
 | Role | Realm | Can | Cannot |

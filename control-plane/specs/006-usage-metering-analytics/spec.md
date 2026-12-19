@@ -2,6 +2,8 @@
 
 The control plane records four usage measures per tenant (seats, API calls, storage, compute), keeps hourly and daily totals, and exposes them for reports, export and a later billing hook; a Python service analyses them off the critical path.
 
+**v1 scope (basic control plane, decided 19 Dec 2026):** the whole spec moves to v2. v1 records no usage.
+
 ## User stories
 
 - As a platform admin, I see each tenant's usage over time and export it as CSV.

@@ -2,6 +2,9 @@
 
 Every tenant gets its own Keycloak realm at provisioning; its users sign in with local Keycloak accounts or through the tenant's own OIDC provider, and every service trusts only Keycloak-issued tokens.
 
+**v1 scope (basic control plane, decided 19 Dec 2026):** v1 = FR-003-1, FR-003-2 (client `data-plane-web`; the `tenant-portal` client comes with the Tenant Admin Portal in v2), FR-003-3, FR-003-4, FR-003-8, FR-003-9; AC-003-1, AC-003-2, AC-003-6. Customers sign in with local Keycloak accounts only.
+**v2:** OIDC federation with the tenant's own provider (FR-003-5, FR-003-6, FR-003-7, `tenant_idp_configs`), realm drift job (FR-003-10); AC-003-3, AC-003-4, AC-003-5, AC-003-7.
+
 ## User stories
 
 - As a tenant admin, I sign in on `acme.cip.<tld>` with a local account created from my invite.

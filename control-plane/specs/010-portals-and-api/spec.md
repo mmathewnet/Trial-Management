@@ -2,6 +2,9 @@
 
 Two React apps sit on one versioned REST API: the Platform Admin Console for our operators and the Tenant Admin Portal for customers' admins; CRM and sales tools use the same API to provision tenants automatically.
 
+**v1 scope (basic control plane, decided 19 Dec 2026):** v1 = the Platform Admin Console and the API: FR-010-1 (one app; the shared component library comes with the second app), FR-010-2 limited to v1 features (tenants: list, search, create, detail, suspend, reactivate, history; jobs; migrations; operators), FR-010-4 for the console, FR-010-5 to FR-010-8, FR-010-9 with scopes `tenants:read` and `tenants:write`; AC-010-2, AC-010-4, AC-010-5.
+**v2:** Tenant Admin Portal (FR-010-3), webhooks (FR-010-10), rate limits for machine clients (FR-010-11), scopes `usage:read` and `audit:read`, console screens for plans, overrides, settings, identity providers, health and usage; AC-010-1, AC-010-3, AC-010-6.
+
 ## User stories
 
 - As a tenant admin, I manage my users and roles, connect SSO, set branding and locale, and see usage and the audit log, without contacting support.

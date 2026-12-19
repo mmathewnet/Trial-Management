@@ -57,18 +57,24 @@ flowchart TB
 
 The two portals and CRM tools all reach the control plane through one Java API; the data plane trusts Keycloak tokens and works only in its own tenant schema.
 
+## v1 scope: basic control plane (decided 19 Dec 2026)
+
+v1 delivers only what is needed to onboard a tenant and let its users sign in: the tenant registry and lifecycle (001), schema provisioning and migrations (002), sign-in with local Keycloak accounts (003), the three coarse roles (004), subdomain routing (007), core observability with job tracking and key alerts (008), the append-only audit log, secrets and tenant-isolation tests (009), and the Platform Admin Console with the REST API (010).
+
+Moved to v2: customer SSO federation, plans with quotas and rate limits (005), usage metering and analytics (006), tenant branding and regional settings, per-tenant SLIs and dashboards, the tamper-evident audit chain, archive and compliance evidence, the Tenant Admin Portal, webhooks and CRM integration. Each spec starts with a "v1 scope" note naming its v1 and v2 requirements; nothing was deleted.
+
 ## Spec index
 
-| Spec | Title | Depends on |
-| --- | --- | --- |
-| 000 | Constitution | — |
-| 001 | Tenant registry and lifecycle | 000 |
-| 002 | Schema provisioning and tenant migrations | 001 |
-| 003 | Authentication: Keycloak realms and OIDC federation | 001 |
-| 004 | RBAC and access separation | 003 |
-| 005 | Plans, quotas and rate limits | 001, 004 |
-| 006 | Usage metering and analytics | 005 |
-| 007 | Tenant configuration | 001, 004 |
-| 008 | Observability and job tracking | 001, 002 |
-| 009 | Audit, security and compliance | all |
-| 010 | Tenant Admin Portal and control-plane API | all |
+| Spec | Title | Depends on | Release |
+| --- | --- | --- | --- |
+| 000 | Constitution | — | v1 |
+| 001 | Tenant registry and lifecycle | 000 | v1 |
+| 002 | Schema provisioning and tenant migrations | 001 | v1 |
+| 003 | Authentication: Keycloak realms and OIDC federation | 001 | v1 (local accounts); federation v2 |
+| 004 | RBAC and access separation | 003 | v1 |
+| 005 | Plans, quotas and rate limits | 001, 004 | v2 |
+| 006 | Usage metering and analytics | 005 | v2 |
+| 007 | Tenant configuration | 001, 004 | v1 (subdomain only); settings v2 |
+| 008 | Observability and job tracking | 001, 002 | v1 (core); SLIs, dashboards v2 |
+| 009 | Audit, security and compliance | all | v1 (core); hash chain, archive, evidence v2 |
+| 010 | Tenant Admin Portal and control-plane API | all | v1 (Admin Console, API); Tenant Portal, webhooks v2 |

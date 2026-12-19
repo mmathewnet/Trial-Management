@@ -2,6 +2,9 @@
 
 Every control-plane action is recorded in a tamper-evident audit log that operators and tenant admins can search, secrets live only in Vault with scheduled rotation, and an automated suite proves on every release that tenants cannot reach each other's data.
 
+**v1 scope (basic control plane, decided 19 Dec 2026):** v1 = FR-009-1, FR-009-2, FR-009-3 without the hash chain (append-only by grants), FR-009-7, FR-009-9, FR-009-10, FR-009-11; AC-009-1, AC-009-2, AC-009-5, AC-009-6.
+**v2:** hash chain and its daily check (rest of FR-009-3), retention and archive (FR-009-4), Keycloak events in the audit log (FR-009-5), tenant-visible audit log (FR-009-6), rotation schedule (FR-009-8), controls register and evidence (FR-009-12, FR-009-13); AC-009-3, AC-009-4, AC-009-7.
+
 ## User stories
 
 - As a platform admin, I search who did what, to which tenant, and when.

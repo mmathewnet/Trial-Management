@@ -2,6 +2,9 @@
 
 Tenant admins set their branding, locale and time zone in the portal; every tenant gets the subdomain `<slug>.cip.<tld>` automatically, and custom domains are planned for phase 2.
 
+**v1 scope (basic control plane, decided 19 Dec 2026):** v1 = subdomain routing only: FR-007-6; AC-007-1 (with default settings), AC-007-6.
+**v2:** settings, branding, locale and time zone, logos (FR-007-1 to FR-007-5, FR-007-7); AC-007-2 to AC-007-5.
+
 ## User stories
 
 - As a tenant admin, I upload my logo and pick a primary colour, and my users see them in the app and on the sign-in page.

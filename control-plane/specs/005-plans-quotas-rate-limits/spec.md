@@ -2,6 +2,8 @@
 
 Each tenant is on a plan that sets four limits (users, storage, API calls per month, request rate); tenants are warned at 80% and blocked at 100%, and operators can override a limit per tenant.
 
+**v1 scope (basic control plane, decided 19 Dec 2026):** the whole spec moves to v2. In v1 a tenant only carries a `plan_code` from a configured list (spec 001, plan D3); no limits are enforced.
+
 ## Plan catalogue (placeholder numbers — product to confirm)
 
 | Limit | Starter | Growth | Enterprise |

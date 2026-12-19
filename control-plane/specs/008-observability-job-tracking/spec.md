@@ -2,6 +2,9 @@
 
 Every service emits traces, metrics and logs tagged with the tenant, so operators can see health, errors and service levels per tenant and follow every provisioning and migration job.
 
+**v1 scope (basic control plane, decided 19 Dec 2026):** v1 = FR-008-1, FR-008-2, FR-008-3, FR-008-6, and from FR-008-7 the alerts "provisioning job failed after retries", "migration wave paused" and "Keycloak realm unreachable"; AC-008-1, AC-008-2, AC-008-3, AC-008-5.
+**v2:** per-tenant SLIs and objectives (FR-008-4), per-tenant health (FR-008-5), the SLO-burn and usage alerts, Grafana dashboards as code (FR-008-8); AC-008-4, AC-008-6.
+
 ## User stories
 
 - As platform support, I open a tenant and see its health, error rate and latency for the last 24 hours.
