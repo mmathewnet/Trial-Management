@@ -173,7 +173,8 @@ public final class KeycloakTestServer {
         USER_PASSWORDS.put(realm + "/" + username, password);
     }
 
-    private static String clientSecret(String clientId) {
+    /** Secret of a confidential client in realm {@code platform}, read through the admin API. */
+    public static String clientSecret(String clientId) {
         return CLIENT_SECRETS.computeIfAbsent(clientId, id -> {
             String internalId = adminGet("/admin/realms/" + PLATFORM + "/clients?clientId=" + id).get(0).get("id").asString();
             return adminGet("/admin/realms/" + PLATFORM + "/clients/" + internalId + "/client-secret").get("value").asString();

@@ -16,6 +16,7 @@ dependencies {
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.archunit.junit5)
     testImplementation(libs.testcontainers.postgresql)
+    testImplementation(project(":libs:tenant-directory-client"))
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 

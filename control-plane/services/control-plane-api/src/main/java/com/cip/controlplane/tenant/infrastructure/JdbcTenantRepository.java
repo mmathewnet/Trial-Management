@@ -64,6 +64,11 @@ class JdbcTenantRepository implements TenantRepository {
     }
 
     @Override
+    public Optional<Tenant> findBySlug(Slug slug) {
+        return jdbc.sql(SELECT + " WHERE slug = ?").param(slug.value()).query(JdbcTenantRepository::map).optional();
+    }
+
+    @Override
     public Optional<Tenant> lockForUpdate(UUID id) {
         // A 64-bit key from the UUID; a rare collision only makes two tenants wait for each other (plan section 14).
         long key = id.getMostSignificantBits() ^ id.getLeastSignificantBits();

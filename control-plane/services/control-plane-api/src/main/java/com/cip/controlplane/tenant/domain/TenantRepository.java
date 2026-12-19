@@ -16,6 +16,8 @@ public interface TenantRepository {
 
     Optional<Tenant> findById(UUID id);
 
+    Optional<Tenant> findBySlug(Slug slug);
+
     /**
      * Locks the tenant for a status change: a transaction-scoped advisory lock on the tenant id (constitution 3.3),
      * then the row itself. Must run inside a transaction.
