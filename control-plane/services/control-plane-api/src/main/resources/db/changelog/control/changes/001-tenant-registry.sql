@@ -122,3 +122,8 @@ GRANT SELECT, INSERT ON control.tenant_status_history, control.audit_events TO c
 --comment: Finds a tenant's current job for the tenant detail view (task T09).
 CREATE INDEX jobs_tenant_idx ON control.jobs (tenant_id, created_at);
 --rollback DROP INDEX control.jobs_tenant_idx;
+
+--changeset cip:001-tenants-created-idx
+--comment: Keyset paging of the tenant list in creation order (task T11).
+CREATE INDEX tenants_created_idx ON control.tenants (created_at, id);
+--rollback DROP INDEX control.tenants_created_idx;

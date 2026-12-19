@@ -128,6 +128,7 @@ CREATE TABLE control.tenants (
 CREATE INDEX tenants_status_idx       ON control.tenants (status);
 CREATE INDEX tenants_display_name_idx ON control.tenants (lower(display_name) text_pattern_ops);
 CREATE INDEX tenants_admin_email_idx  ON control.tenants (first_admin_email);
+CREATE INDEX tenants_created_idx      ON control.tenants (created_at, id);   -- keyset paging (T11)
 
 CREATE TABLE control.tenant_status_history (
   id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -223,7 +224,7 @@ The provisioning worker that runs `PROVISION` jobs is spec 002. 001 provides `Te
 
 **Invalid transition** (FR-001-3, AC-001-5): the domain throws, the transaction rolls back, the API returns 409 `invalid-transition` with the current status; nothing is written except a `result=DENIED` audit event in a separate transaction (security-relevant attempts are audited, root §6.6).
 
-**Search** (`GET /api/v1/tenants`): `query` matches slug (prefix), display name (case-insensitive prefix) or admin email (exact, D2); optional `status`; cursor pagination (D5), ordered by `created_at, id`.
+**Search** (`GET /api/v1/tenants`): `query` matches slug (prefix), display name (case-insensitive prefix) or admin email (exact, D2); optional `status`; cursor pagination (D5), ordered by `created_at, id`. A `query` containing `@` is an exact email match; otherwise it is a prefix of slug or display name, with `%`, `_` and `\` matched literally. `query` at most 200 characters. The cursor is opaque (base64url of creation time and id). Response `{items, page: {next}}`; `next` is `null` on the last page. Bad parameters → 422 naming each one.
 
 ---
 

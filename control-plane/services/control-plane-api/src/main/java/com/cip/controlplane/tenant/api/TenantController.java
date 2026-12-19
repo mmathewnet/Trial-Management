@@ -1,6 +1,7 @@
 package com.cip.controlplane.tenant.api;
 
 import java.net.URI;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.cip.controlplane.shared.idempotency.IdempotentRequests;
@@ -20,6 +22,9 @@ import com.cip.controlplane.shared.security.Permission;
 import com.cip.controlplane.shared.security.RequiresPermission;
 import com.cip.controlplane.tenant.application.CreateTenantCommand;
 import com.cip.controlplane.tenant.application.CreatedTenant;
+import com.cip.controlplane.tenant.application.StatusHistoryEntry;
+import com.cip.controlplane.tenant.application.TenantPage;
+import com.cip.controlplane.tenant.application.TenantSummary;
 import com.cip.controlplane.tenant.application.TenantDetails;
 import com.cip.controlplane.tenant.application.TenantService;
 
@@ -69,6 +74,33 @@ public class TenantController {
 
     private static URI location(UUID tenantId) {
         return URI.create(BASE + "/" + tenantId);
+    }
+
+    /** Search and list (plan section 6, D5). */
+    @GetMapping
+    @RequiresPermission(Permission.TENANT_READ)
+    public TenantListResponse list(
+            @RequestParam(name = "query", required = false) String query,
+            @RequestParam(name = "status", required = false) String status,
+            @RequestParam(name = "page[size]", required = false) String pageSize,
+            @RequestParam(name = "page[after]", required = false) String after) {
+        TenantPage page = tenants.list(query, status, pageSize, after);
+        return new TenantListResponse(page.items(), new TenantListResponse.Page(page.next()));
+    }
+
+    /** Status history, newest first (FR-001-7). */
+    @GetMapping("/{id}/history")
+    @RequiresPermission(Permission.TENANT_READ)
+    public HistoryResponse history(@PathVariable UUID id) {
+        return new HistoryResponse(tenants.history(id));
+    }
+
+    public record TenantListResponse(List<TenantSummary> items, Page page) {
+        public record Page(String next) {
+        }
+    }
+
+    public record HistoryResponse(List<StatusHistoryEntry> items) {
     }
 
     @GetMapping("/{id}")

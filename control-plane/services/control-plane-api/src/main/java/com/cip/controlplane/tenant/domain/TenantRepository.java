@@ -1,5 +1,6 @@
 package com.cip.controlplane.tenant.domain;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -14,4 +15,7 @@ public interface TenantRepository {
     void insert(Tenant tenant);
 
     Optional<Tenant> findById(UUID id);
+
+    /** One page of the search, in creation order. */
+    List<Tenant> search(TenantSearch search);
 }

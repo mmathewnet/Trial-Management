@@ -5,6 +5,8 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -16,6 +18,7 @@ import com.cip.controlplane.tenant.domain.Slug;
 import com.cip.controlplane.tenant.domain.SlugTakenException;
 import com.cip.controlplane.tenant.domain.Tenant;
 import com.cip.controlplane.tenant.domain.TenantRepository;
+import com.cip.controlplane.tenant.domain.TenantSearch;
 import com.cip.controlplane.tenant.domain.TenantStatus;
 
 /** {@code control.tenants} with bound parameters only (plan section 10). */
@@ -58,6 +61,43 @@ class JdbcTenantRepository implements TenantRepository {
     @Override
     public Optional<Tenant> findById(UUID id) {
         return jdbc.sql(SELECT + " WHERE id = ?").param(id).query(JdbcTenantRepository::map).optional();
+    }
+
+    /**
+     * Builds the query from fixed SQL fragments only; every value, including the search text, is a bound
+     * parameter. LIKE wildcards in the search text are escaped, so it matches literally (TS-001-36).
+     */
+    @Override
+    public List<Tenant> search(TenantSearch search) {
+        StringBuilder sql = new StringBuilder(SELECT).append(" WHERE true");
+        List<Object> params = new ArrayList<>();
+        if (search.status() != null) {
+            sql.append(" AND status = ?");
+            params.add(search.status().name());
+        }
+        if (search.query() != null) {
+            if (search.isEmailQuery()) {
+                sql.append(" AND first_admin_email = lower(?)");
+                params.add(search.query());
+            } else {
+                String prefix = escapeLike(search.query()) + "%";
+                sql.append(" AND (slug LIKE ? ESCAPE '\\' OR lower(display_name) LIKE lower(?) ESCAPE '\\')");
+                params.add(prefix);
+                params.add(prefix);
+            }
+        }
+        if (search.afterCreatedAt() != null) {
+            sql.append(" AND (created_at, id) > (?, ?)");
+            params.add(utc(search.afterCreatedAt()));
+            params.add(search.afterId());
+        }
+        sql.append(" ORDER BY created_at, id LIMIT ?");
+        params.add(search.limit());
+        return jdbc.sql(sql.toString()).params(params).query(JdbcTenantRepository::map).list();
+    }
+
+    private static String escapeLike(String text) {
+        return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     private static Tenant map(ResultSet rs, int rowNum) throws SQLException {

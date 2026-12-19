@@ -36,6 +36,9 @@ cp:
     keycloak-url: ${CP_KEYCLOAK_URL}
 
 server:
+  tomcat:
+    # Allows the paging parameters page[size] and page[after] unencoded (spec 010 FR-010-8).
+    relaxed-query-chars: "[,]"
   # Never send stack traces or exception details to clients (root CLAUDE.md §5.6).
   error:
     include-stacktrace: never

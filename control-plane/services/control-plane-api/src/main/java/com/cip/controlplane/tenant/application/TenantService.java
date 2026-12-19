@@ -32,6 +32,8 @@ import com.cip.controlplane.tenant.domain.SlugTakenException;
 import com.cip.controlplane.tenant.domain.StatusHistoryRepository;
 import com.cip.controlplane.tenant.domain.Tenant;
 import com.cip.controlplane.tenant.domain.TenantRepository;
+import com.cip.controlplane.tenant.domain.TenantSearch;
+import com.cip.controlplane.tenant.domain.TenantStatus;
 
 /**
  * Tenant registry use cases (spec 001). Every write runs in one transaction that changes the tenant, writes its
@@ -41,6 +43,10 @@ import com.cip.controlplane.tenant.domain.TenantRepository;
 public class TenantService {
 
     private static final Logger LOG = LoggerFactory.getLogger(TenantService.class);
+
+    static final int DEFAULT_PAGE_SIZE = 25;
+    static final int MAX_PAGE_SIZE = 100;
+    static final int MAX_QUERY = 200;
 
     static final String SLUG_RULE = "must be 3-31 characters: a lowercase letter, then lowercase letters, digits "
             + "or single hyphens, not ending with a hyphen";
@@ -109,6 +115,76 @@ public class TenantService {
         return new TenantDetails(tenant.id(), tenant.slug().value(), tenant.displayName(), tenant.planCode(),
                 tenant.status().name(), tenant.slug().subdomain(), tenant.firstAdminEmail(), tenant.createdAt(),
                 tenant.updatedAt(), jobLookup.currentJob(id).orElse(null));
+    }
+
+    /**
+     * Searches tenants (plan section 6): slug prefix, display-name prefix ignoring case, or exact admin email;
+     * optional status; cursor paging in creation order (D5). Parameters arrive as text so each bad one is named.
+     */
+    @Transactional(readOnly = true)
+    public TenantPage list(String query, String status, String pageSize, String after) {
+        List<FieldError> errors = new ArrayList<>();
+        String cleanQuery = query == null || query.isBlank() ? null : query.strip();
+        if (cleanQuery != null && cleanQuery.length() > MAX_QUERY) {
+            errors.add(new FieldError("query", "must be at most " + MAX_QUERY + " characters"));
+        }
+        TenantStatus statusFilter = null;
+        if (status != null) {
+            try {
+                statusFilter = TenantStatus.valueOf(status);
+            } catch (IllegalArgumentException e) {
+                errors.add(new FieldError("status", "must be one of REQUESTED, PROVISIONING, ACTIVE, SUSPENDED, FAILED"));
+            }
+        }
+        int size = DEFAULT_PAGE_SIZE;
+        if (pageSize != null) {
+            try {
+                size = Integer.parseInt(pageSize);
+            } catch (NumberFormatException e) {
+                size = -1;
+            }
+            if (size < 1 || size > MAX_PAGE_SIZE) {
+                errors.add(new FieldError("page[size]", "must be a number from 1 to " + MAX_PAGE_SIZE));
+            }
+        }
+        PageCursor cursor = null;
+        if (after != null) {
+            cursor = PageCursor.decode(after).orElse(null);
+            if (cursor == null) {
+                errors.add(new FieldError("page[after]", "is not a valid cursor"));
+            }
+        }
+        if (!errors.isEmpty()) {
+            throw new ValidationException(errors);
+        }
+
+        List<Tenant> rows = tenants.search(new TenantSearch(cleanQuery, statusFilter,
+                cursor == null ? null : cursor.createdAt(), cursor == null ? null : cursor.id(), size + 1));
+        boolean more = rows.size() > size;
+        List<Tenant> page = more ? rows.subList(0, size) : rows;
+        String next = null;
+        if (more) {
+            Tenant last = page.get(page.size() - 1);
+            next = new PageCursor(last.createdAt(), last.id()).encode();
+        }
+        return new TenantPage(page.stream().map(TenantService::summary).toList(), next);
+    }
+
+    /** The tenant's status history, newest first (FR-001-7). */
+    @Transactional(readOnly = true)
+    public List<StatusHistoryEntry> history(UUID id) {
+        if (tenants.findById(id).isEmpty()) {
+            throw new ResourceNotFoundException();
+        }
+        return history.findByTenant(id).stream()
+                .map(c -> new StatusHistoryEntry(c.from() == null ? null : c.from().name(), c.to().name(), c.reason(),
+                        c.actor(), c.at()))
+                .toList();
+    }
+
+    private static TenantSummary summary(Tenant t) {
+        return new TenantSummary(t.id(), t.slug().value(), t.displayName(), t.planCode(), t.status().name(),
+                t.slug().subdomain(), t.createdAt());
     }
 
     private Slug validate(CreateTenantCommand command) {
