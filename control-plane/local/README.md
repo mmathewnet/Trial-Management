@@ -1,0 +1,40 @@
+# Local environment
+
+PostgreSQL and Keycloak for running the control plane on a developer machine (spec 001, plan section 13). Tests do not use it; they start their own containers with Testcontainers.
+
+Requires JDK 21 and Docker Desktop (WSL 2 backend).
+
+## Start
+
+From `control-plane/`:
+
+```sh
+cp .env.example .env          # then fill in every value
+docker compose -f local/docker-compose.yml --env-file .env up -d
+./gradlew :services:control-plane-api:bootRun
+```
+
+| Service | Address | Notes |
+| --- | --- | --- |
+| PostgreSQL 17 | `localhost:5432`, database `ctms` | The service connects as `cp_app` |
+| Keycloak 26 | `http://localhost:8180` | Realm `platform` imported on first start; admin console login from `.env` |
+
+## Database bootstrap
+
+[`db/bootstrap.sql`](db/bootstrap.sql) creates database `ctms`, the roles `cp_migrator`, `cp_app`, `cp_provisioner` and `dp_app`, and schema `control`, and revokes the PostgreSQL defaults (ADR-013). The same script is used in three places:
+
+- **Production:** an operator runs it with `psql`, passing the four passwords as `-v` variables (see the header of the script).
+- **Local:** [`db/init/01-bootstrap.sh`](db/init/01-bootstrap.sh) runs it on the container's first start, with passwords from `.env`.
+- **Tests:** `PostgresTestDatabase` runs it in a Testcontainers PostgreSQL with random passwords. `DatabaseGrantsTest` (TS-001-40, -42, -44) checks the grants.
+
+The script is safe to run again. It only runs on its own when the data volume is empty; to start from scratch, run `docker compose -f local/docker-compose.yml down -v`.
+
+## Keycloak realm
+
+[`keycloak/platform-realm.json`](keycloak/platform-realm.json) defines realm `platform` with:
+
+- realm roles `platform-admin` and `platform-support` (names may be refined in task T07)
+- client scopes `tenants:write`, `tenants:read` and `directory:read`
+- service-account clients `crm-writer`, `crm-reader` and `dp-service`
+
+The file has no users and no client secrets. Keycloak generates the secrets on import; read them in the admin console under *Clients → Credentials*. Create operator users by hand in the admin console. The test realm with fixed users comes in task T07.

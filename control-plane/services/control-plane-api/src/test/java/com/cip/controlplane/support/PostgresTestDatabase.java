@@ -1,0 +1,100 @@
+package com.cip.controlplane.support;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.SecureRandom;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.util.HexFormat;
+import java.util.Map;
+
+import org.testcontainers.containers.Container.ExecResult;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.utility.DockerImageName;
+import org.testcontainers.utility.MountableFile;
+
+/**
+ * One PostgreSQL container per test JVM, bootstrapped by the same script operators run in production
+ * ({@code local/db/bootstrap.sql}, ADR-013). Role passwords are random per run, so no secret is in the code.
+ *
+ * <p>Spec 001, task T02.
+ */
+public final class PostgresTestDatabase {
+
+    /** Keep in step with {@code local/docker-compose.yml}. */
+    private static final String IMAGE = "postgres:17.12-alpine";
+
+    public static final String DATABASE = "ctms";
+
+    private static final Map<String, String> PASSWORDS = Map.of(
+            "cp_migrator", randomPassword(),
+            "cp_app", randomPassword(),
+            "cp_provisioner", randomPassword(),
+            "dp_app", randomPassword());
+
+    private static final PostgreSQLContainer CONTAINER = start();
+
+    private PostgresTestDatabase() {
+    }
+
+    private static PostgreSQLContainer start() {
+        Path bootstrapDir = Path.of(System.getProperty("ctms.bootstrapDir", "../../local/db")).toAbsolutePath().normalize();
+        if (!Files.isRegularFile(bootstrapDir.resolve("bootstrap.sql"))) {
+            throw new IllegalStateException("Bootstrap script not found in " + bootstrapDir);
+        }
+
+        PostgreSQLContainer container = new PostgreSQLContainer(DockerImageName.parse(IMAGE))
+                // The superuser connects to the maintenance database; bootstrap.sql creates "ctms".
+                .withDatabaseName("postgres")
+                .withCopyFileToContainer(
+                        MountableFile.forHostPath(bootstrapDir.resolve("bootstrap.sql")), "/bootstrap/bootstrap.sql")
+                .withCopyFileToContainer(
+                        MountableFile.forHostPath(bootstrapDir.resolve("init/01-bootstrap.sh"), 0755),
+                        "/docker-entrypoint-initdb.d/01-bootstrap.sh")
+                .withEnv("CP_MIGRATOR_PASSWORD", PASSWORDS.get("cp_migrator"))
+                .withEnv("CP_APP_PASSWORD", PASSWORDS.get("cp_app"))
+                .withEnv("CP_PROVISIONER_PASSWORD", PASSWORDS.get("cp_provisioner"))
+                .withEnv("DP_APP_PASSWORD", PASSWORDS.get("dp_app"));
+        container.start();
+        return container;
+    }
+
+    /** JDBC URL of database {@code ctms}. */
+    public static String jdbcUrl() {
+        return jdbcUrl(DATABASE);
+    }
+
+    private static String jdbcUrl(String database) {
+        return "jdbc:postgresql://" + CONTAINER.getHost() + ":" + CONTAINER.getMappedPort(5432) + "/" + database;
+    }
+
+    public static String password(String role) {
+        String password = PASSWORDS.get(role);
+        if (password == null) {
+            throw new IllegalArgumentException("Unknown role " + role);
+        }
+        return password;
+    }
+
+    /** Connects to {@code ctms} as one of the bootstrap roles. */
+    public static Connection connectAs(String role) throws SQLException {
+        return DriverManager.getConnection(jdbcUrl(), role, password(role));
+    }
+
+    /** Connects to {@code ctms} as the container superuser, for test fixtures only. */
+    public static Connection connectAsSuperuser() throws SQLException {
+        return DriverManager.getConnection(jdbcUrl(), CONTAINER.getUsername(), CONTAINER.getPassword());
+    }
+
+    /** Runs the bootstrap script again inside the container, as an operator would. */
+    public static ExecResult rerunBootstrap() throws Exception {
+        return CONTAINER.execInContainer("sh", "/docker-entrypoint-initdb.d/01-bootstrap.sh");
+    }
+
+    private static String randomPassword() {
+        byte[] bytes = new byte[24];
+        new SecureRandom().nextBytes(bytes);
+        return HexFormat.of().formatHex(bytes);
+    }
+}

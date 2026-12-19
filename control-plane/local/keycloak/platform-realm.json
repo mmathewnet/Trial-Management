@@ -1,0 +1,82 @@
+{
+  "realm": "platform",
+  "displayName": "CTMS platform operators",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "loginWithEmailAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      { "name": "platform-admin", "description": "Platform admin: all spec 001 operations" },
+      { "name": "platform-support", "description": "Platform support: read only" }
+    ]
+  },
+  "clientScopes": [
+    {
+      "name": "tenants:write",
+      "description": "Create tenants (CRM)",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "false" }
+    },
+    {
+      "name": "tenants:read",
+      "description": "Read tenants (CRM)",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "false" }
+    },
+    {
+      "name": "directory:read",
+      "description": "Read the tenant directory (data plane)",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "false" }
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "crm-writer",
+      "description": "CRM system creating tenants",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": ["tenants:write"],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "crm-reader",
+      "description": "CRM system reading tenants",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": ["tenants:read"],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "dp-service",
+      "description": "Data plane reading the tenant directory",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": ["directory:read"],
+      "optionalClientScopes": []
+    }
+  ]
+}

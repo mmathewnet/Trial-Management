@@ -2,5 +2,7 @@
 * text=auto
 gradlew text eol=lf
 *.sh text eol=lf
+# psql meta-commands (\gexec, \connect) must not see a trailing CR.
+*.sql text eol=lf
 *.bat text eol=crlf
 *.jar binary

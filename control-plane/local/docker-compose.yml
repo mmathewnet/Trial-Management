@@ -1,0 +1,48 @@
+# Local development environment for the control plane (spec 001 task T02, plan section 13).
+# Tests do not use this file: they start their own containers.
+#
+# From control-plane/:
+#   docker compose -f local/docker-compose.yml --env-file .env up -d
+#
+# Every password comes from .env (copy .env.example). Ports are bound to localhost only.
+
+name: ctms-local
+
+services:
+  postgres:
+    # Keep in step with PostgresTestDatabase.IMAGE.
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      CP_MIGRATOR_PASSWORD: ${CP_MIGRATOR_PASSWORD:?set CP_MIGRATOR_PASSWORD in .env}
+      CP_APP_PASSWORD: ${CP_APP_PASSWORD:?set CP_APP_PASSWORD in .env}
+      CP_PROVISIONER_PASSWORD: ${CP_PROVISIONER_PASSWORD:?set CP_PROVISIONER_PASSWORD in .env}
+      DP_APP_PASSWORD: ${DP_APP_PASSWORD:?set DP_APP_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - ./db/bootstrap.sql:/bootstrap/bootstrap.sql:ro
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "ctms"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  keycloak:
+    # Self-managed, latest secure release (OPEN-QUESTIONS 1, ADR-011).
+    image: quay.io/keycloak/keycloak:26.8.3
+    # Development mode with its own embedded store; local only, never in production.
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:?set KC_BOOTSTRAP_ADMIN_USERNAME in .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?set KC_BOOTSTRAP_ADMIN_PASSWORD in .env}
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "127.0.0.1:8180:8080"
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+
+volumes:
+  postgres-data:

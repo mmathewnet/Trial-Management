@@ -7,8 +7,23 @@ dependencies {
     implementation(platform(libs.spring.boot.bom))
     implementation(libs.spring.boot.starter.webmvc)
     implementation(libs.spring.boot.starter.actuator)
+    implementation(libs.spring.boot.starter.jdbc)
+    runtimeOnly(libs.postgresql)
 
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.archunit.junit5)
+    testImplementation(libs.testcontainers.postgresql)
     testRuntimeOnly(libs.junit.platform.launcher)
+}
+
+tasks.test {
+    // The test database is bootstrapped by the same script as production (ADR-013, task T02).
+    val bootstrapDir = rootProject.layout.projectDirectory.dir("local/db")
+    inputs.dir(bootstrapDir).withPropertyName("bootstrapDir")
+    systemProperty("ctms.bootstrapDir", bootstrapDir.asFile.absolutePath)
+}
+
+tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
+    // Run from control-plane/ so the optional .env file there is found (application.yml).
+    workingDir = rootProject.projectDir
 }

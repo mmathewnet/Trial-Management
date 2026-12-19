@@ -1,6 +1,15 @@
 spring:
   application:
     name: control-plane-api
+  config:
+    # Local runs only: reads control-plane/.env if present (bootRun runs from control-plane/). Production sets
+    # environment variables from Vault (constitution 4.2).
+    import: optional:file:.env[.properties]
+  datasource:
+    # The service always connects as cp_app (ADR-013). No default values: a missing variable stops start-up.
+    url: ${CP_DB_URL}
+    username: ${CP_DB_USERNAME}
+    password: ${CP_DB_PASSWORD}
 
 server:
   # Never send stack traces or exception details to clients (root CLAUDE.md §5.6).
