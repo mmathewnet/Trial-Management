@@ -95,7 +95,7 @@ public final class PostgresTestDatabase {
     public static void truncateControlTables() throws SQLException {
         try (Connection c = connectAsSuperuser(); Statement s = c.createStatement()) {
             s.execute("TRUNCATE control.audit_events, control.tenant_status_history, control.jobs, "
-                    + "control.idempotency_keys, control.tenants");
+                    + "control.idempotency_keys, control.tenants, control.migration_waves CASCADE");
         }
     }
 

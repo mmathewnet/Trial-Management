@@ -4,3 +4,6 @@ databaseChangeLog:
   - include:
       file: changes/001-tenant-registry.sql
       relativeToChangelogFile: true
+  - include:
+      file: changes/002-provisioning-migrations.sql
+      relativeToChangelogFile: true

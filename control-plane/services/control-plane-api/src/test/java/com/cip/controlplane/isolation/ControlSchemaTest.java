@@ -45,7 +45,7 @@ class ControlSchemaTest extends PostgresIntegrationTest {
     }
 
     @Test
-    @DisplayName("T05 Liquibase creates the control tables at start-up, owned by cp_migrator")
+    @DisplayName("T05 / 002-T01 Liquibase creates the control tables at start-up, owned by cp_migrator")
     void controlTablesExist() throws SQLException {
         List<String> tables = new ArrayList<>();
         try (Connection c = PostgresTestDatabase.connectAs("cp_app");
@@ -60,6 +60,10 @@ class ControlSchemaTest extends PostgresIntegrationTest {
                 "audit_events:cp_migrator",
                 "idempotency_keys:cp_migrator",
                 "jobs:cp_migrator",
+                "migration_wave_tenants:cp_migrator",
+                "migration_waves:cp_migrator",
+                "provisioning_job_steps:cp_migrator",
+                "tenant_schema_versions:cp_migrator",
                 "tenant_status_history:cp_migrator",
                 "tenants:cp_migrator");
     }
