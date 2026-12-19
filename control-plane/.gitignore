@@ -1,0 +1,19 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+out/
+bin/
+
+# Local secrets: never commit (constitution 4.2)
+.env
+*.env.local
+
+# OS
+.DS_Store
+Thumbs.db
