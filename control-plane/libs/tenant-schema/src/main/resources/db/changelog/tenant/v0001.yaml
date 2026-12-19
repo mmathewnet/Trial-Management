@@ -1,0 +1,30 @@
+# Tenant version 1: baseline. Business tables are added by the data-plane specs in later versions (plan 002 D3).
+databaseChangeLog:
+  - changeSet:
+      id: v0001-tenant-schema-info
+      author: cip
+      comment: Marker table, one row, so every tenant schema has a known starting point.
+      changes:
+        - createTable:
+            tableName: tenant_schema_info
+            columns:
+              - column:
+                  name: id
+                  type: smallint
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: tenant_schema_info_pk
+                    nullable: false
+              - column:
+                  name: provisioned_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+        - sql:
+            sql: ALTER TABLE tenant_schema_info ADD CONSTRAINT tenant_schema_info_single_row CHECK (id = 1)
+  - changeSet:
+      id: v0001-tag
+      author: cip
+      changes:
+        - tagDatabase:
+            tag: v1

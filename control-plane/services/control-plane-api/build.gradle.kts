@@ -13,6 +13,7 @@ dependencies {
     implementation(libs.spring.boot.starter.security.oauth2.resource.server)
     implementation(libs.spring.boot.starter.opentelemetry)
     implementation(libs.springdoc.webmvc.api)
+    implementation(project(":libs:tenant-schema"))
     runtimeOnly(libs.postgresql)
 
     testImplementation(libs.spring.boot.starter.test)

@@ -1,0 +1,42 @@
+databaseChangeLog:
+  - changeSet:
+      id: add-columns
+      author: test
+      changes:
+        - addColumn:
+            tableName: t
+            columns:
+              - column:
+                  name: nullable_col
+                  type: int
+              - column:
+                  name: defaulted_col
+                  type: int
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+  - changeSet:
+      id: concurrent-index
+      author: test
+      runInTransaction: false
+      changes:
+        - sql:
+            sql: CREATE INDEX CONCURRENTLY IF NOT EXISTS t_c_idx ON t (nullable_col)
+  - changeSet:
+      id: new-table
+      author: test
+      changes:
+        - createTable:
+            tableName: n
+            columns:
+              - column:
+                  name: id
+                  type: int
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: n
+            indexName: n_id_idx
+            columns:
+              - column:
+                  name: id

@@ -1,0 +1,7 @@
+databaseChangeLog:
+  - changeSet:
+      id: sample
+      author: test
+      changes:
+        - sql:
+            sql: CREATE INDEX t_c_idx ON t (c)

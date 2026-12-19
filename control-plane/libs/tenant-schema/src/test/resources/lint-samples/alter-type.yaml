@@ -1,0 +1,7 @@
+databaseChangeLog:
+  - changeSet:
+      id: sample
+      author: test
+      changes:
+        - sql:
+            sql: ALTER TABLE t ALTER COLUMN c TYPE bigint

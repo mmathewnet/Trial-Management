@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - changeSet:
+      id: sample
+      author: test
+      changes:
+        - createIndex:
+            tableName: t
+            indexName: t_c_idx
+            columns:
+              - column:
+                  name: c

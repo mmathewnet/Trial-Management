@@ -1,0 +1,7 @@
+# Liquibase tenant track (plan 002 D3, D4). Applied to each tenant schema by the control plane, as cp_provisioner,
+# with lock_timeout 5 s (D9). One file per tenant version; each file ends with the tag v<N>.
+# Rules (checked by ChangelogLintTest): expand/contract only, every tenant on version N-1 or N (D10).
+databaseChangeLog:
+  - include:
+      file: v0001.yaml
+      relativeToChangelogFile: true

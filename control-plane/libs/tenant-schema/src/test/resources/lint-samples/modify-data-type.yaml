@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: sample
+      author: test
+      changes:
+        - modifyDataType:
+            tableName: t
+            columnName: c
+            newDataType: bigint

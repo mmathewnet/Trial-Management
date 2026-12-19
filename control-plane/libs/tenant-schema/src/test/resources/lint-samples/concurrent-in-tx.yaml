@@ -1,0 +1,7 @@
+databaseChangeLog:
+  - changeSet:
+      id: sample
+      author: test
+      changes:
+        - sql:
+            sql: CREATE INDEX CONCURRENTLY t_c_idx ON t (c)

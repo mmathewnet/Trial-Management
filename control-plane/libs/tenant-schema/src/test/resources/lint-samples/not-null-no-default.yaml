@@ -1,0 +1,13 @@
+databaseChangeLog:
+  - changeSet:
+      id: sample
+      author: test
+      changes:
+        - addColumn:
+            tableName: t
+            columns:
+              - column:
+                  name: c
+                  type: int
+                  constraints:
+                    nullable: false

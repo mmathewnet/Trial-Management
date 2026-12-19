@@ -3,6 +3,7 @@ rootProject.name = "control-plane"
 include(
     "services:control-plane-api",
     "libs:tenant-directory-client",
+    "libs:tenant-schema",
 )
 
 dependencyResolutionManagement {
