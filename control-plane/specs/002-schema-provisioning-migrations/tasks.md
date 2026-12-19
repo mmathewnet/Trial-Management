@@ -1,7 +1,7 @@
 # 002 Schema provisioning and tenant migrations — Tasks
 
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md) · **Tests:** [test-spec.md](test-spec.md)
-**Status:** Draft for review · **Date:** 2026-12-19
+**Status:** Approved 19 Dec 2026 · **Date:** 2026-12-19
 
 Tasks run in order. Each one is a single pull request named `002-Tnn: <title>`. In each task the listed tests are written first and fail, then the code makes them pass (constitution 7.1–7.3). The definition of done is the same as spec 001's (full build green, no secrets, personal data and schema names kept out of logs, trace, metrics and structured log for each new operation, plan or test spec updated if the task changed them).
 

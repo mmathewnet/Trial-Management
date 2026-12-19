@@ -1,7 +1,7 @@
 # 002 Schema provisioning and tenant migrations — Test specification
 
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md) · **Tasks:** [tasks.md](tasks.md)
-**Status:** Draft for review · **Date:** 2026-12-19
+**Status:** Approved 19 Dec 2026 · **Date:** 2026-12-19
 
 This document lists every automated test for spec 002, written before the code (constitution 7.1). Each acceptance criterion has exactly one acceptance test (TS-002-01 … 07); the other tests cover functional requirements, security, design rules from the plan and the decisions D1–D14.
 
