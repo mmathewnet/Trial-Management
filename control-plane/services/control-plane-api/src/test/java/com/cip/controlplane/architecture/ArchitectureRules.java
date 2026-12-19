@@ -1,5 +1,6 @@
 package com.cip.controlplane.architecture;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
@@ -10,6 +11,7 @@ import org.springframework.boot.webmvc.error.ErrorController;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.cip.controlplane.job.application.StepHandler;
 import com.cip.controlplane.shared.security.RequiresPermission;
 
 import com.cip.controlplane.tenant.domain.Tenant;
@@ -88,6 +90,13 @@ public final class ArchitectureRules {
         .that().resideOutsideOfPackage(BASE + "provisioning.infrastructure..")
         .should().dependOnClassesThat().haveFullyQualifiedName(BASE + "provisioning.infrastructure.ProvisioningDatabase")
         .as("TS-002-50 only provisioning.infrastructure uses ProvisioningDatabase");
+
+    /** TS-002-52: step handlers live in the modules that own jobs' work: provisioning or migration. */
+    public static final ArchRule STEP_HANDLERS_IN_OWNING_MODULES = classes()
+        .that().implement(StepHandler.class).and().areNotInterfaces().and().areNotAnonymousClasses()
+        .should().resideInAnyPackage(BASE + "provisioning..", BASE + "migration..")
+        .allowEmptyShould(true)
+        .as("TS-002-52 step handlers live in provisioning or migration");
 
     private static ArchRule onlyApplicationPackageIsPublic(String module) {
         String root = BASE + module;

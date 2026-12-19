@@ -1,7 +1,9 @@
 package com.cip.controlplane.job.application;
 
-/** Types of background job. Spec 002 adds {@code MIGRATE} and the worker that runs them. */
+/** Job types of the control plane. */
 public enum JobType {
-    /** Provision a new tenant (spec 002). */
-    PROVISION
+    /** Provision a new tenant (spec 002, FR-002-1). */
+    PROVISION,
+    /** Migrate one tenant schema as part of a wave (spec 002, FR-002-6). */
+    MIGRATE
 }

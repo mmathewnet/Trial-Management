@@ -1,13 +1,40 @@
 package com.cip.controlplane.job.domain;
 
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Store of background jobs. Spec 002 adds claiming and completing jobs. */
+/** Store of background jobs and their steps (plan 001 D8, plan 002 sections 3 and 5). */
 public interface JobRepository {
 
+    /** Inserts the job and one {@code PENDING} row per step. */
     void add(Job job);
+
+    Optional<Job> findById(UUID id);
 
     /** The tenant's most recently created job. */
     Optional<Job> findLatestForTenant(UUID tenantId);
+
+    /**
+     * Claims up to {@code max} jobs atomically with {@code FOR UPDATE SKIP LOCKED}: queued jobs whose
+     * {@code run_after} has passed, and running jobs whose lease expired (their worker died). Each claimed job
+     * becomes {@code RUNNING}, held by {@code worker} until {@code leaseUntil}.
+     */
+    List<Job> claim(int max, String worker, Instant now, Instant leaseUntil);
+
+    /** Extends the lease of the given jobs, if still held by {@code worker}. */
+    void renewLease(Collection<UUID> jobIds, String worker, Instant leaseUntil);
+
+    List<JobStep> findSteps(UUID jobId);
+
+    /** Marks a step {@code RUNNING} and counts the attempt. */
+    void startStep(UUID jobId, String step, Instant now);
+
+    /** Records the step's outcome; {@code note} (a redacted error or a skip reason) replaces the stored one if not null. */
+    void finishStep(UUID jobId, String step, StepStatus status, String note, Instant now);
+
+    /** Ends the job ({@code SUCCEEDED} or {@code FAILED}) and releases its lease. */
+    void finishJob(UUID jobId, JobStatus status, String lastError, Instant now);
 }
