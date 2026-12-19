@@ -37,6 +37,7 @@ The four blocking questions were answered on 15 Dec 2026, so the build can start
 | 29 | 007 | Full registered domain for tenant subdomains (`cip.<tld>`): which TLD? | Yes, for subdomain routing (spec 007, v1) |
 | 30 | all | Liquibase 5 (managed by Spring Boot 4.2) is licensed FSL-1.1-ALv2, not Apache 2.0: acceptable, or stay on Liquibase 4.x / revisit ADR-012? | Before production |
 | 31 | all | CI system and git remote (for example GitHub Actions); needed for the CI gates of the test specs and the nightly latency test | Before release |
+| 32 | 003 | Which corporate identity provider do operators use (Entra ID, Okta, Google, other)? Until named, operators use local `platform` accounts with TOTP (plan 003 D1) | No (configuration only) |
 
 ## Decisions of 16 Dec 2026 (review of specs against root CLAUDE.md and ADRs)
 

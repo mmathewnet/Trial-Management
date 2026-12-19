@@ -1,14 +1,14 @@
 # 003 Authentication: Keycloak realms (v1) — Plan
 
-**Spec:** [spec.md](spec.md) · **Tests:** test-spec.md (after this plan is approved)
-**Status:** Draft for review · **Date:** 2026-12-19
+**Spec:** [spec.md](spec.md) · **Tests:** [test-spec.md](test-spec.md) · **Tasks:** [tasks.md](tasks.md)
+**Status:** Decisions D1–D12 approved as proposed, 19 Dec 2026 (D1: corporate identity provider to be named later) · **Date:** 2026-12-19
 **Governing documents:** constitution (000, Article 2), ADR-004, ADR-010, ADR-011, ADR-013; plans 001 (authentication, T07) and 002 (provisioning step `identity`, D1)
 
 This plan covers the **v1 scope** of spec 003 only (decided 19 Dec 2026): FR-003-1, FR-003-2 (client `data-plane-web`), FR-003-3, FR-003-4, FR-003-8, FR-003-9; AC-003-1, AC-003-2, AC-003-6. Customers sign in with local Keycloak accounts. OIDC federation, the local-login switch, the `tenant-portal` client and the drift job are v2. It adds no new requirements; where the spec is silent or depends on something undecided, the point is in section 1 with a proposed default.
 
 ---
 
-## 1. Decisions to confirm
+## 1. Decisions (approved 19 Dec 2026)
 
 | # | Question | Proposed default | Source |
 | --- | --- | --- | --- |
