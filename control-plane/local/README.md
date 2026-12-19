@@ -39,3 +39,23 @@ The script is safe to run again. It only runs on its own when the data volume is
 - service-account clients `crm-writer`, `crm-reader` and `dp-service`
 
 The file has no users and no client secrets. Keycloak generates the secrets on import; read them in the admin console under *Clients → Credentials*. Create operator users by hand in the admin console. The test realm with fixed users comes in task T07.
+
+## Signing in as an operator (local only)
+
+There is no login screen yet (the Platform Admin Portal is spec 010). To call the API as a person:
+
+```sh
+sh local/keycloak/create-dev-login.sh        # once, after the containers are up
+```
+
+This adds the public client `cp-dev-login` (password grant, for developer machines only) and the users `dev-admin` (`platform-admin`) and `dev-support` (`platform-support`), with the passwords from `.env`. Then:
+
+```sh
+TOKEN=$(curl -s -d grant_type=password -d client_id=cp-dev-login -d username=dev-admin \
+  --data-urlencode "password=$DEV_ADMIN_PASSWORD" \
+  http://localhost:8180/realms/platform/protocol/openid-connect/token | jq -r .access_token)
+
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/tenants
+```
+
+Tokens last 5 minutes; sign in again when you get 401. `dev-support` can read but gets 403 on create, suspend and reactivate.
