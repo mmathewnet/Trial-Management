@@ -19,7 +19,7 @@ D1 was decided differently from the original proposal (see the D1 row); D2–D9 
 | D3 | **Plan code check before spec 005 exists.** | Accept only codes from a configured list (`starter`, `growth`, `enterprise`); spec 005 replaces the list with the `plans` table. | open question 001-4 |
 | D4 | **Who may suspend and reactivate** (existing open question 6). | Platform admin only in v1; Platform support can read. Easy to widen later; hard to take back. | spec 001 open question 2 |
 | D5 | **Pagination:** spec 001 shows `page=`; spec 010 sets cursor pagination for all APIs. | Follow spec 010: `page[size]` (default 25, max 100) and `page[after]` (opaque cursor). | spec 010 FR-010-8 |
-| D6 | **Suspend / reactivate response.** Both change Keycloak, a multi-step operation (constitution 3.1). | Return **202** with the tenant and a job id. The status changes in the same transaction as the request; an identity job then disables (or re-enables) the realm and revokes sessions, with retries. The data plane blocks a suspended tenant from the status alone, so access stops even if Keycloak is slow. | FR-001-5, constitution 3.1 |
+| D6 | **Suspend / reactivate response.** Suspension is read-only (open question 001-1, resolved 19 Dec 2026): Keycloak is not changed, so there is no multi-step operation. | Return **200** with the tenant. The status, history and audit event change in one transaction; no job. The data plane reads the status from the tenant directory and refuses writes for a suspended tenant. | FR-001-5, FR-001-6 |
 | D7 | **Idempotency key scope.** | Keys are scoped to the caller (`client_id` or user id); the same key with a different body returns 422 `idempotency-key-reused`; a repeat while the first is still running returns 409 `request-in-progress`. Keys expire after 24 h. | FR-001-8 |
 | D8 | **Parts owned by later specs that 001 needs now:** the `jobs` table (spec 002), audit events (spec 009), token checks and permissions (specs 003, 004), tenant directory (ADR-010). | Build a minimal version of each in 001, designed so the later spec extends it without rework (section 8). | — |
 | D9 | **Java package and Gradle group.** | `com.cip.controlplane` (group `com.cip`). | — |
@@ -28,9 +28,9 @@ D1 was decided differently from the original proposal (see the D1 row); D2–D9 
 
 ## 2. Scope
 
-**In:** tenant registry, slug rules and derived names, the five-state lifecycle, create / search / get / suspend / reactivate / history APIs, idempotent create, status history, audit events for every status change, the identity job that disables and re-enables a realm, the tenant directory API and client library the data plane will use to see a suspension.
+**In:** tenant registry, slug rules and derived names, the five-state lifecycle, create / search / get / suspend / reactivate / history APIs, idempotent create, status history, audit events for every status change, the tenant directory API and client library the data plane will use to see a suspension.
 
-**Not in 001:** the provisioning steps (spec 002), realm creation (spec 003), the full permission matrix (spec 004), plans (005), hash-chained audit and retention (009), webhooks and the outbox deliverer (010), offboarding (out of v1).
+**Not in 001:** the job worker and provisioning steps (spec 002, FR-002-4), any Keycloak change on suspension (suspension is read-only), realm creation (spec 003), the full permission matrix (spec 004), plans (005), hash-chained audit and retention (009), webhooks and the outbox deliverer (010), offboarding (out of v1).
 
 ---
 
@@ -57,9 +57,8 @@ flowchart LR
 | Module | Owns | Extended by |
 | --- | --- | --- |
 | `tenant` | Tenant registry, lifecycle, slug rules, history, search | 002 (status changes from provisioning), 005, 007 |
-| `job` | `jobs` table, enqueue, worker loop (`FOR UPDATE SKIP LOCKED`), retries | 002 (provisioning steps, migration waves) |
+| `job` | `jobs` table, enqueue | 002 (worker loop with `FOR UPDATE SKIP LOCKED`, retries, provisioning steps, migration waves) |
 | `audit` | `AuditRecorder`, `audit_events` table (append-only) | 009 (hash chain, retention, Keycloak events, search API) |
-| `identity` | Keycloak admin adapter: disable / enable realm, revoke sessions | 003 (realm creation, federation) |
 | `directory` | Internal tenant directory API for the data plane | 003 (issuer mapping), 005, 007 |
 | `shared` | Problem details, request id, security config, `@RequiresPermission` | 004 (full matrix) |
 
@@ -154,7 +153,7 @@ CREATE TABLE control.idempotency_keys (
 -- Minimal versions; spec 002 and spec 009 extend them (D8)
 CREATE TABLE control.jobs (
   id          uuid PRIMARY KEY,
-  type        varchar(40) NOT NULL,        -- PROVISION, SUSPEND_IDENTITY, REACTIVATE_IDENTITY
+  type        varchar(40) NOT NULL,        -- PROVISION (spec 002 adds MIGRATE)
   tenant_id   uuid NOT NULL REFERENCES control.tenants(id),
   status      varchar(20) NOT NULL CHECK (status IN ('QUEUED','RUNNING','SUCCEEDED','FAILED')),
   payload     jsonb NOT NULL DEFAULT '{}',
@@ -211,12 +210,11 @@ The provisioning worker that runs `PROVISION` jobs is spec 002. 001 provides `Te
 
 **Suspend** (`POST /api/v1/tenants/{id}:suspend`, FR-001-5, D6)
 1. Lock the tenant: `pg_advisory_xact_lock` on a 64-bit hash of the tenant id (constitution 3.3), then `SELECT … FOR UPDATE`.
-2. `ACTIVE → SUSPENDED` with reason, history, audit `tenant.suspend`, and a `SUSPEND_IDENTITY` job.
-3. Return 202 with the tenant and job id.
-4. The worker runs the job: set realm `enabled=false` (no new sign-ins, refresh tokens fail) and log out all realm sessions. Up to 3 attempts with backoff; after that the job is `FAILED` and an alert fires (spec 008).
-5. Data plane: the tenant directory reports `SUSPENDED`; the client library's cache is at most 60 s old, so data-plane calls return 403 `tenant-suspended` within 60 s, whatever Keycloak is doing.
+2. `ACTIVE → SUSPENDED` with reason, history and audit `tenant.suspend`. No job: Keycloak is not changed, so users keep signing in.
+3. Return 200 with the tenant.
+4. Data plane: the tenant directory reports `SUSPENDED`; the client library's cache is at most 60 s old, so within 60 s its filter returns 403 `tenant-suspended` for every request whose method is not `GET`, `HEAD` or `OPTIONS`. Reads and exports keep working.
 
-**Reactivate**: the same flow, `SUSPENDED → ACTIVE`, job `REACTIVATE_IDENTITY` re-enables the realm. No data is touched (FR-001-6).
+**Reactivate**: the same flow, `SUSPENDED → ACTIVE`; writes are allowed again once the cache refreshes. No data is touched (FR-001-6).
 
 **Invalid transition** (FR-001-3, AC-001-5): the domain throws, the transaction rolls back, the API returns 409 `invalid-transition` with the current status; nothing is written except a `result=DENIED` audit event in a separate transaction (security-relevant attempts are audited, root §6.6).
 
@@ -237,11 +235,11 @@ The provisioning worker that runs `PROVISION` jobs is spec 002. 001 provides `Te
 
 | Piece | In 001 | Later spec adds |
 | --- | --- | --- |
-| `jobs` + worker | Table, enqueue, poll loop with `SKIP LOCKED`, retry with backoff, handlers for the two identity jobs | 002: `provisioning_job_steps`, provisioning handler, waves, `/jobs` API |
+| `jobs` | Table and enqueue (create adds a `PROVISION` job) | 002: worker loop with `SKIP LOCKED`, retry with backoff, `provisioning_job_steps`, provisioning handler, waves, `/jobs` API |
 | Audit | `AuditRecorder.record(…)` writing `audit_events` in the caller's transaction; app role INSERT/SELECT only | 009: hash chain, monthly partitions, archive, Keycloak events, search API |
 | Authentication | Spring resource server accepting `platform`-realm tokens only for `/api/v1/tenants/**` | 003: per-tenant issuers via the directory |
 | Authorization | `@RequiresPermission` with `tenant:create`, `tenant:read`, `tenant:suspend`, `tenant:reactivate`; role map: Platform admin all, Platform support `tenant:read`; machine scopes `tenants:write` → create, `tenants:read` → read | 004: full matrix and build-time check across all endpoints |
-| Tenant directory | `GET /internal/v1/tenant-directory/{slug}` → `{ tenantId, status, schemaName, dbRole, realmName }`, service-account tokens with scope `directory:read` only; `libs/tenant-directory-client` with 60 s cache, last-known-good fallback, and a servlet filter that returns 403 `tenant-suspended` | 003: lookup by issuer; 005 / 007: entitlements and settings |
+| Tenant directory | `GET /internal/v1/tenant-directory/{slug}` → `{ tenantId, status, schemaName, dbRole, realmName }`, service-account tokens with scope `directory:read` only; `libs/tenant-directory-client` with 60 s cache, last-known-good fallback, and a servlet filter that returns 403 `tenant-suspended` for write methods (not `GET`, `HEAD`, `OPTIONS`) | 003: lookup by issuer; 005 / 007: entitlements and settings |
 
 ---
 
@@ -254,8 +252,8 @@ All paths under `/api/v1`, JSON, errors as RFC 9457 problem details with `type` 
 | POST | `/tenants` | `tenant:create` | 202 `{tenantId, jobId, status}` + `Location` | 401, 403, 409 `slug-taken`, 409 `request-in-progress`, 422 `validation-error`, 422 `slug-reserved`, 422 `idempotency-key-reused` |
 | GET | `/tenants?query=&status=&page[size]=&page[after]=` | `tenant:read` | 200 `{items, page:{next}}` | 401, 403, 422 |
 | GET | `/tenants/{id}` | `tenant:read` | 200 tenant + `currentJob {id, type, status}` | 401, 403, 404 |
-| POST | `/tenants/{id}:suspend` | `tenant:suspend` | 202 `{tenant, jobId}` | 401, 403, 404, 409 `invalid-transition`, 422 (reason missing, 1–500 chars) |
-| POST | `/tenants/{id}:reactivate` | `tenant:reactivate` | 202 `{tenant, jobId}` | same as suspend |
+| POST | `/tenants/{id}:suspend` | `tenant:suspend` | 200 tenant | 401, 403, 404, 409 `invalid-transition`, 422 (reason missing, 1–500 chars) |
+| POST | `/tenants/{id}:reactivate` | `tenant:reactivate` | 200 tenant | same as suspend |
 | GET | `/tenants/{id}/history` | `tenant:read` | 200 list, newest first | 401, 403, 404 |
 | GET | `/internal/v1/tenant-directory/{slug}` | scope `directory:read` | 200 entry | 401, 403, 404 |
 
@@ -319,7 +317,6 @@ A 404 is returned for an unknown id, and also for a malformed UUID, so ids canno
 | Spring Boot 4 (web, validation, security, oauth2-resource-server, jdbc, actuator) | Service framework | Yes (ADR-012) |
 | Liquibase | Control-track migrations | Yes (ADR-012) |
 | PostgreSQL JDBC driver | Database access | Yes |
-| Keycloak admin client | Realm enable/disable and logout-all; official client | Keycloak is (ADR-011); the client library is new |
 | springdoc-openapi | OpenAPI 3.1 generated from code (spec 010 FR-010-7) | New |
 | Micrometer + OpenTelemetry | Metrics and traces (spec 008) | Yes |
 | Testcontainers (PostgreSQL) + `testcontainers-keycloak` | Real Postgres and Keycloak in tests (constitution 7.4) | Testcontainers yes; the Keycloak module is new (community-maintained, Apache 2.0) |
@@ -341,7 +338,7 @@ Requires JDK 21 and Docker Desktop (WSL 2 backend).
 
 | Risk | Impact | Mitigation |
 | --- | --- | --- |
-| Keycloak unavailable when suspending | Realm stays enabled for a while | Data plane blocks from status within 60 s; job retries; alert on failure |
+| Read-only suspension during a security incident | A compromised account can still sign in and read data | Accepted for v1 (open question 001-1); full lockout is OPEN-QUESTIONS 27; Keycloak admins can still disable a user by hand |
 | Directory cache delay | Suspended tenant usable up to 60 s | Accepted by FR-001-5; cache age is a metric |
 | Minimal job/audit pieces clash with 002/009 designs | Rework | Tables designed from the 002/009 data models; reviewed with those plans |
 | First admin email is personal data in the control plane | Privacy exposure | Exact search only, masked logs, detail view only (D2) |
@@ -359,7 +356,7 @@ Requires JDK 21 and Docker Desktop (WSL 2 backend).
 | FR-001-2 | 4 | TS-001-02, TS-001-14 |
 | FR-001-3 | 4, 6 | TS-001-05, TS-001-15 |
 | FR-001-4 | 6, 9 | TS-001-01 |
-| FR-001-5 | 6, 8 | TS-001-03, TS-001-20, TS-001-21 |
+| FR-001-5 | 6, 8 | TS-001-03, TS-001-21 |
 | FR-001-6 | 6 | TS-001-04 |
 | FR-001-7 | 5, 6 | TS-001-07, TS-001-22 |
 | FR-001-8 | 7 | TS-001-06, TS-001-16 … 18 |

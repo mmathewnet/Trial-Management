@@ -80,22 +80,20 @@ Tasks run in order. Each one is a single pull request named `001-Tnn: <title>`. 
 - **AC:** supports AC-001-7 (history visible).
 
 ### T12 · Status changes
-- `markProvisioning / markActive / markFailed` (for spec 002); `POST :suspend` and `POST :reactivate` returning 202 with job id; advisory lock + row lock; history and audit in the same transaction; 409 `invalid-transition` with a `DENIED` audit event.
+- `markProvisioning / markActive / markFailed` (for spec 002); `POST :suspend` and `POST :reactivate` returning 200 with the tenant (no job); advisory lock + row lock; history and audit in the same transaction; 409 `invalid-transition` with a `DENIED` audit event.
 - **Tests:** TS-001-05, TS-001-07, TS-001-22, TS-001-26.
 - **AC:** **AC-001-5**, **AC-001-7**.
 
-### T13 · Job worker and identity jobs
-- Worker loop (`FOR UPDATE SKIP LOCKED`), up to 3 attempts with backoff, `last_error`; `SUSPEND_IDENTITY` (disable realm, log out all sessions) and `REACTIVATE_IDENTITY` (enable realm) through the Keycloak admin client.
-- **Tests:** TS-001-20; integration tests that each job disables or enables a fixture realm in the Keycloak container.
-- **AC:** supports AC-001-3, AC-001-4.
+### T13 · Removed
+- Removed 19 Dec 2026. Suspension is read-only (open question 001-1), so there are no identity jobs, and the job worker moves to spec 002 (FR-002-4), its first user. The number is kept so later task numbers do not change.
 
 ### T14 · Tenant directory API and client library
-- `GET /internal/v1/tenant-directory/{slug}` (scope `directory:read` only); `libs/tenant-directory-client` with 60 s cache, last-known-good fallback and a servlet filter returning 403 `tenant-suspended`; test-only stub data-plane app using the library.
+- `GET /internal/v1/tenant-directory/{slug}` (scope `directory:read` only); `libs/tenant-directory-client` with 60 s cache, last-known-good fallback and a servlet filter returning 403 `tenant-suspended` for write methods (reads pass); test-only stub data-plane app using the library.
 - **Tests:** TS-001-21, TS-001-39, TS-001-43.
 - **AC:** supports AC-001-3, AC-001-4.
 
 ### T15 · End-to-end suspension and reactivation
-- Wire T12–T14 together; no new production code expected beyond fixes.
+- Wire T12 and T14 together; no new production code expected beyond fixes.
 - **Tests:** TS-001-03, TS-001-04.
 - **AC:** **AC-001-3**, **AC-001-4**.
 
@@ -119,13 +117,13 @@ Tasks run in order. Each one is a single pull request named `001-Tnn: <title>`. 
 | --- | --- |
 | AC-001-1 | T09, T17 |
 | AC-001-2 | T04, T05, T09 |
-| AC-001-3 | T13, T14, T15 |
-| AC-001-4 | T13, T14, T15 |
+| AC-001-3 | T14, T15 |
+| AC-001-4 | T14, T15 |
 | AC-001-5 | T04, T12 |
 | AC-001-6 | T10 |
 | AC-001-7 | T05, T08, T12 |
 
-All 47 tests in the test spec are assigned to a task. Only TS-001-37 appears twice: T06 tests it on a temporary endpoint, and T11 moves it to the real one.
+All 46 tests in the test spec are assigned to a task (TS-001-20 was removed with T13). Only TS-001-37 appears twice: T06 tests it on a temporary endpoint, and T11 moves it to the real one.
 
 ## Not in these tasks
 

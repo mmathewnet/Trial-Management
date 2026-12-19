@@ -14,7 +14,7 @@ This document lists every automated test for spec 001, written before the code (
 | Unit | Domain rules: slug, derived names, transitions | Plain Java, no Spring | JUnit 5, AssertJ |
 | Integration | Repositories, transactions, locks, idempotency, grants | Real PostgreSQL 16+ (Testcontainers) | Spring Boot Test, Testcontainers |
 | API | HTTP contract, status codes, problem details, authentication, authorization | Full service + real PostgreSQL + real Keycloak (Testcontainers) | Spring Boot Test (`MockMvc` / `RestClient`), Testcontainers, `testcontainers-keycloak` |
-| End-to-end identity | Realm disable, session revocation, data-plane block | Real Keycloak + stub data-plane app using `tenant-directory-client` | Same, plus a test-only Spring app |
+| End-to-end identity | Read-only suspension: sign-in still works, data-plane writes blocked, reads allowed | Real Keycloak + stub data-plane app using `tenant-directory-client` | Same, plus a test-only Spring app |
 | Architecture | Module and layer boundaries | Compiled classes | ArchUnit |
 | Performance | AC-001-1 latency | Dedicated environment | JUnit, tag `performance` |
 
@@ -54,22 +54,23 @@ No mocks for PostgreSQL or Keycloak in any test that touches identity or isolati
 - **Cases:** existing slug → 409 `slug-taken`; each reserved slug (`platform`, `admin`, `api`, `www`, `app`, `control`, `public`, `keycloak`) → 422 `slug-reserved`
 - **Then** row counts in all four tables are unchanged.
 
-### TS-001-03 · AC-001-3 · Suspension blocks sign-in, revokes sessions, data plane returns 403 within 60 s
+### TS-001-03 · AC-001-3 · Suspension makes the tenant read-only within 60 s
 - **Level:** End-to-end identity
-- **Given** an `ACTIVE` tenant with realm `t-<slug>`, user `member1` signed in (holds access and refresh tokens), and the stub data-plane app returning 200 for that user
+- **Given** an `ACTIVE` tenant with realm `t-<slug>`, user `member1` signed in (holds access and refresh tokens), and the stub data-plane app returning 200 for that user's `GET` and `POST` calls
 - **When** a Platform admin suspends the tenant
 - **Then**, polled until 60 s:
-  - a new password sign-in for `member1` fails
-  - refreshing `member1`'s refresh token fails
-  - Keycloak reports no active sessions in the realm
-  - the stub data-plane call returns 403 with problem type `tenant-suspended`
+  - the stub data-plane `POST` (and `PUT`, `PATCH`, `DELETE`) returns 403 with problem type `tenant-suspended`
+- **And** after that point:
+  - the stub data-plane `GET` still returns 200
+  - a new password sign-in for `member1` succeeds and refreshing `member1`'s refresh token succeeds
+  - the realm is still enabled
 - **And** tenant data rows are unchanged (row count and checksum of the tenant's `control` record apart from status and timestamps).
 
 ### TS-001-04 · AC-001-4 · Reactivation restores sign-in, data intact
 - **Level:** End-to-end identity
 - **Given** the tenant suspended as in TS-001-03
 - **When** a Platform admin reactivates it
-- **Then** within 60 s `member1` can sign in again, the stub data-plane call returns 200, and the tenant record (except status and timestamps) equals its pre-suspension copy.
+- **Then** within 60 s the stub data-plane `POST` returns 200 again, and the tenant record (except status and timestamps) equals its pre-suspension copy.
 
 ### TS-001-05 · AC-001-5 · Every disallowed transition returns 409, state unchanged
 - **Level:** API, parameterised over every (status, action) pair not allowed by FR-001-3
@@ -103,7 +104,7 @@ No mocks for PostgreSQL or Keycloak in any test that touches identity or isolati
 | TS-001-17 | FR-001-8 | Integration | Two concurrent requests with the same key → one 202, the other 409 `request-in-progress` or the replayed 202; never two tenants |
 | TS-001-18 | FR-001-8 | Integration | Key from caller A reused by caller B creates a separate tenant (keys are per caller); keys older than 24 h are deleted by the cleanup task |
 | TS-001-19 | FR-001-4 | API | Create, then `GET /tenants/{id}` shows `currentJob` with the `PROVISION` job |
-| TS-001-20 | FR-001-5 | Integration | Identity job retries up to 3 times with backoff when Keycloak is stopped, then `FAILED` with `last_error`; tenant stays `SUSPENDED` |
+| TS-001-20 | — | — | Removed 19 Dec 2026: suspension no longer runs an identity job (open question 001-1). The id is not reused. |
 | TS-001-21 | FR-001-5 | Unit | Production config sets the directory cache to at most 60 s |
 | TS-001-22 | FR-001-7 | Integration | If the audit insert fails, the status change and history row roll back (one transaction) |
 | TS-001-23 | Search | API | Search by slug prefix, name prefix (case-insensitive), exact admin email, and `status`; partial email does not match; cursor pagination returns every tenant once across pages |
@@ -172,7 +173,7 @@ A failing isolation or boundary test (TS-001-40 … 44) blocks the release with 
 | --- | --- | --- |
 | AC-001-1 | TS-001-01 | TS-001-10 … 12, 19, 60 |
 | AC-001-2 | TS-001-02 | TS-001-11, 13, 14 |
-| AC-001-3 | TS-001-03 | TS-001-20, 21, 42, 43, 44 |
+| AC-001-3 | TS-001-03 | TS-001-21, 42, 43, 44 |
 | AC-001-4 | TS-001-04 | — |
 | AC-001-5 | TS-001-05 | TS-001-15, 26 |
 | AC-001-6 | TS-001-06 | TS-001-16 … 18 |

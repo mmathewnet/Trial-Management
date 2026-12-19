@@ -21,8 +21,8 @@ The control plane keeps one authoritative record per tenant and moves it through
    - Any other transition is rejected with HTTP 409.
    - These five states are the whole v1 lifecycle. `CREATED` (ADR-003) is merged into `REQUESTED`; `DEACTIVATED` and the offboarding states of root `CLAUDE.md` §7.21 come with offboarding, after v1. A failed schema migration is not a tenant state: it is a separate flag (spec 002, FR-002-7).
 4. **FR-001-4** Creating a tenant returns `202 Accepted` with the tenant id and a job id; provisioning runs asynchronously (spec 002, 003).
-5. **FR-001-5** Suspension: within 60 seconds, new logins to the tenant's realm are disabled, existing sessions are revoked, and data-plane requests return 403 with a "tenant suspended" problem type. Data is untouched.
-6. **FR-001-6** Reactivation re-enables the realm and data-plane access; no data is lost.
+5. **FR-001-5** Suspension makes the tenant read-only for all its users. Within 60 seconds, data-plane requests that change data (any HTTP method other than `GET`, `HEAD` or `OPTIONS`) return 403 with a "tenant suspended" problem type. Users can still log in, read and export data; the realm stays enabled and sessions are kept. Data is untouched. Every suspension is read-only in v1, including suspension for a security incident.
+6. **FR-001-6** Reactivation restores write access in the data plane; no data is lost.
 7. **FR-001-7** Every status change writes a `tenant_status_history` row (from, to, reason, actor, time) and an audit event (spec 009).
 8. **FR-001-8** Create requests accept an `Idempotency-Key` header; a repeat with the same key returns the original result.
 
@@ -47,8 +47,8 @@ The control plane keeps one authoritative record per tenant and moves it through
 
 - [ ] AC-001-1 Given a valid request, when it is submitted, then a tenant in `REQUESTED` and a job id are returned within 500 ms.
 - [ ] AC-001-2 Given an existing slug or a reserved slug, when a tenant is created with it, then the API returns 409 or 422 and nothing is written.
-- [ ] AC-001-3 Given an `ACTIVE` tenant, when it is suspended, then within 60 s its users cannot log in, its sessions are revoked, and data-plane calls return 403.
-- [ ] AC-001-4 Given a `SUSPENDED` tenant, when it is reactivated, then its users can log in again and all data is intact.
+- [ ] AC-001-3 Given an `ACTIVE` tenant, when it is suspended, then within 60 s data-plane write calls return 403 `tenant-suspended`, while its users can still log in and data-plane read calls still succeed.
+- [ ] AC-001-4 Given a `SUSPENDED` tenant, when it is reactivated, then data-plane write calls succeed again and all data is intact.
 - [ ] AC-001-5 Given any transition not in FR-001-3, when requested, then the API returns 409 and the state is unchanged.
 - [ ] AC-001-6 Given the same `Idempotency-Key` twice, then only one tenant is created.
 - [ ] AC-001-7 Every status change appears in the tenant's history and in the audit log.
@@ -59,7 +59,7 @@ Offboarding (export, retention, schema drop), renaming slugs, moving tenants bet
 
 ## Open questions
 
-- Should suspension block read-only access as well, or allow tenant admins to export data while suspended?
+- Resolved 19 Dec 2026 (001-1): suspension blocks writes only. All users of a suspended tenant keep read-only access (log in, read, export). The same applies to suspension for a security incident; a full lockout is a later feature (OPEN-QUESTIONS 27).
 - Resolved 19 Dec 2026: Platform admin only; Platform support can view.
 - Resolved 19 Dec 2026 (001-3): `first_admin_email` is stored on the tenant record; exact-match search only; masked in logs; shown in the detail view only.
 - Resolved 19 Dec 2026 (001-4): until spec 005, `plan_code` must be one of a configured list (`starter`, `growth`, `enterprise`).

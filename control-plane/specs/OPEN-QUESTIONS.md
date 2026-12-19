@@ -10,7 +10,7 @@ The four blocking questions were answered on 15 Dec 2026, so the build can start
 | 2 | 003 | Realm per tenant: run a 1,000-realm load test before committing; fall back to Keycloak Organizations if it fails? | Answered: realm per tenant |
 | 3 | 007 | Product domain name for tenant subdomains | Answered: cip |
 | 4 | 005 | Redis for rate limiting, or limits in the API gateway (which gateway)? | Answered: Redis |
-| 5 | 001 | Does suspension also block read-only access and exports? | No |
+| 5 | 001 | Does suspension also block read-only access and exports? | Answered 19 Dec 2026: no; all users keep read-only access, writes are blocked |
 | 6 | 001 | Can Platform support suspend, or Platform admin only? | Answered 19 Dec 2026: Platform admin only |
 | 7 | 002 | Maintenance window per tenant for long migrations? | No |
 | 8 | 002 | Is a tenant whose migration failed kept live on the old version, or read-only? | No |
@@ -31,6 +31,7 @@ The four blocking questions were answered on 15 Dec 2026, so the build can start
 | 23 | 001 | Store first admin email on the tenant record (exact search only), or only in Keycloak? | Answered 19 Dec 2026: on the tenant record, exact search only |
 | 24 | 001 | Validate `plan_code` before spec 005 exists: fixed configured list? | Answered 19 Dec 2026: configured list |
 | 25 | 001 | Control-plane data: separate database (ADR-002) or `control` schema alongside tenant schemas? | Answered 19 Dec 2026: one database `ctms`, schema `control` (ADR-013) |
+| 27 | 001 | Full lockout (realm disabled, sessions revoked) for suspension after a security incident? v1 suspension is read-only for every reason | No |
 | 26 | 003, 004 | ADR-004 keeps application roles in the data plane; specs 003/004 keep five roles in Keycloak. Align before planning 003 (see ADR-011) | Yes, for specs 003/004 |
 
 ## Decisions of 16 Dec 2026 (review of specs against root CLAUDE.md and ADRs)
