@@ -316,7 +316,7 @@ A 404 is returned for an unknown id, and also for a malformed UUID, so ids canno
 
 | Dependency | Why | Already in the stack? |
 | --- | --- | --- |
-| Spring Boot 3 (web, validation, security, oauth2-resource-server, jdbc, actuator) | Service framework | Yes (ADR-012) |
+| Spring Boot 4 (web, validation, security, oauth2-resource-server, jdbc, actuator) | Service framework | Yes (ADR-012) |
 | Liquibase | Control-track migrations | Yes (ADR-012) |
 | PostgreSQL JDBC driver | Database access | Yes |
 | Keycloak admin client | Realm enable/disable and logout-all; official client | Keycloak is (ADR-011); the client library is new |

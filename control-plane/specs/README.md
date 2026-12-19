@@ -32,7 +32,7 @@ The control plane manages tenants. The data plane is the business application ea
 
 | Layer | Choice |
 | --- | --- |
-| Control-plane services | Java 21, Spring Boot 3, Spring Security, Gradle |
+| Control-plane services | Java 21, Spring Boot 4, Spring Security, Gradle |
 | Database | PostgreSQL 16+, Liquibase |
 | Identity | Keycloak (realm per tenant) |
 | Web apps | React + TypeScript + Vite: Platform Admin Console and Tenant Admin Portal, sharing a component library |
