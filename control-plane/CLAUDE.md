@@ -17,5 +17,5 @@ This repo builds the multitenant SaaS control plane using spec-driven developmen
 - If a spec is ambiguous, do not guess: add the question to the spec's "Open questions" and to `specs/OPEN-QUESTIONS.md`, then stop.
 - Never change `specs/000-constitution.md` or an approved `spec.md` without explicit approval.
 - Every pull request names the spec and task it implements.
-- Java is the main programming language (ADR-005). Stack: Java 21 + Spring Boot 3 (Gradle) for all services and business logic, PostgreSQL + Liquibase, Keycloak self-managed (realm per tenant), Redis for rate limits, React + TypeScript + Vite for UIs, Node.js BFF only, Python for read-only analytics.
+- Java is the main programming language (ADR-012). Stack: Java 21 + Spring Boot 3 (Gradle) for all services and business logic, PostgreSQL + Liquibase, Keycloak self-managed (realm per tenant), Redis for rate limits, React + TypeScript + Vite for UIs, Node.js BFF only, Python for read-only analytics.
 - Tests touching isolation or identity run against real Postgres and Keycloak via Testcontainers.

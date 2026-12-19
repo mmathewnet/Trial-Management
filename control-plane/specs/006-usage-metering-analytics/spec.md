@@ -13,11 +13,11 @@ The control plane records four usage measures per tenant (seats, API calls, stor
 
 1. **FR-006-1** Measures: `active_seats` (distinct users signed in during the day), `api_calls` (count of authenticated API requests), `storage_bytes` (hourly snapshot), `compute_seconds` (CPU time attributed per tenant, where services can attribute it).
 2. **FR-006-2** Services emit usage events `{tenant_id, measure, quantity, occurred_at, event_id}` asynchronously; emission must never slow or fail a user request.
-3. **FR-006-3** Data-plane services send events to a control-plane usage ingestion API (buffered and retried on their side; ADR-002), which writes them to `control.usage_events` (partitioned by day) and de-duplicates by `event_id`. Data-plane roles have no access to `control`.
+3. **FR-006-3** Data-plane services send events to a control-plane usage ingestion API (buffered and retried on their side; ADR-010), which writes them to `control.usage_events` (partitioned by day) and de-duplicates by `event_id`. Data-plane roles have no access to `control`.
 4. **FR-006-4** A rollup job builds hourly and daily totals in `usage_hourly` and `usage_daily`; raw events are kept 35 days, daily totals 3 years.
 5. **FR-006-5** Monthly API-call totals feed quota enforcement (spec 005) with a delay under 5 minutes.
 6. **FR-006-6** CSV export per tenant and date range; JSON through the API.
-7. **FR-006-7** Billing hook: at month close, a `usage.period.closed` event with per-tenant totals is written to the control-plane outbox (ADR-002, ADR-005); nothing consumes it in v1.
+7. **FR-006-7** Billing hook: at month close, a `usage.period.closed` event with per-tenant totals is written to the control-plane outbox (ADR-010, ADR-012); nothing consumes it in v1.
 8. **FR-006-8** Python usage-analytics service (FastAPI or batch job, read-only database role) produces: daily trend per tenant and measure, and an anomaly flag when a day exceeds 3x the trailing 14-day median. Results go to a separate `analytics` schema, shown in the Admin Console.
 
 ## Data model

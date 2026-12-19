@@ -13,7 +13,7 @@ A provisioning job turns a `REQUESTED` tenant into a working, isolated schema in
 1. **FR-002-1** Provisioning job steps, in order, each idempotent:
    1. Validate the tenant record and take the tenant advisory lock
    2. `CREATE SCHEMA IF NOT EXISTS` the tenant's `schema_name` (quoted) with the provisioning DB role
-   3. Create the tenant role `<schema_name>_rw` (`NOLOGIN`) if missing; grant it usage and DML on its schema only, no DDL; grant it to the application login role `WITH INHERIT FALSE, SET TRUE` (ADR-001)
+   3. Create the tenant role `<schema_name>_rw` (`NOLOGIN`) if missing; grant it usage and DML on its schema only, no DDL; grant it to the application login role `WITH INHERIT FALSE, SET TRUE` (ADR-009)
    4. Run the Liquibase `tenant` track against the schema
    5. Load reference data
    6. Create the Keycloak realm and first admin (spec 003)

@@ -11,7 +11,7 @@ The four blocking questions were answered on 15 Dec 2026, so the build can start
 | 3 | 007 | Product domain name for tenant subdomains | Answered: cip |
 | 4 | 005 | Redis for rate limiting, or limits in the API gateway (which gateway)? | Answered: Redis |
 | 5 | 001 | Does suspension also block read-only access and exports? | No |
-| 6 | 001 | Can Platform support suspend, or Platform admin only? | No |
+| 6 | 001 | Can Platform support suspend, or Platform admin only? | Answered 19 Dec 2026: Platform admin only |
 | 7 | 002 | Maintenance window per tenant for long migrations? | No |
 | 8 | 002 | Is a tenant whose migration failed kept live on the old version, or read-only? | No |
 | 9 | 003 | Operators sign in via our corporate IdP? | No |
@@ -28,17 +28,21 @@ The four blocking questions were answered on 15 Dec 2026, so the build can start
 | 20 | 009 | Show operator names to tenant admins in their audit log? | No |
 | 21 | 010 | First CRM and how it connects | No |
 | 22 | 010 | Tenant Admin Portal path or separate host | No |
+| 23 | 001 | Store first admin email on the tenant record (exact search only), or only in Keycloak? | Answered 19 Dec 2026: on the tenant record, exact search only |
+| 24 | 001 | Validate `plan_code` before spec 005 exists: fixed configured list? | Answered 19 Dec 2026: configured list |
+| 25 | 001 | Control-plane data: separate database (ADR-002) or `control` schema alongside tenant schemas? | Answered 19 Dec 2026: one database `ctms`, schema `control` (ADR-013) |
+| 26 | 003, 004 | ADR-004 keeps application roles in the data plane; specs 003/004 keep five roles in Keycloak. Align before planning 003 (see ADR-011) | Yes, for specs 003/004 |
 
 ## Decisions of 16 Dec 2026 (review of specs against root CLAUDE.md and ADRs)
 
 | # | Question | Decision |
 | --- | --- | --- |
-| A | Schema naming: `tenant_<internal_id>` or `tenant_<slug>`? | `tenant_<slug>` (hyphens as underscores); recorded exception to root `CLAUDE.md` §7.7 in ADR-001 |
+| A | Schema naming: `tenant_<internal_id>` or `tenant_<slug>`? | `tenant_<slug>` (hyphens as underscores); recorded exception to root `CLAUDE.md` §7.7 in ADR-009 |
 | B | Tenant states: spec 001, ADR-003 or root §7.21? | Spec 001's five states for v1; `MIGRATION_FAILED` is a flag; ADR-003 amended |
 | C | Slug pattern (underscores invalid in subdomains, length clash) | `^[a-z][a-z0-9-]{2,30}$` |
-| D | Database-level isolation between tenant schemas | One non-login role per tenant, `SET LOCAL ROLE` per transaction (ADR-001) |
-| E | Missing ADRs 001, 002, 004, 005 | Written as Proposed drafts for review |
-| F | Main programming language | Java (ADR-005) |
+| D | Database-level isolation between tenant schemas | One non-login role per tenant, `SET LOCAL ROLE` per transaction (ADR-009) |
+| E | Missing ADRs | Decisions recorded as ADR-009 (schema naming, per-tenant roles), ADR-010 (cross-plane channels), ADR-011 (Keycloak), ADR-012 (Java, components); accepted 19 Dec 2026 |
+| F | Main programming language | Java (ADR-012) |
 
 ## Out of scope for v1
 

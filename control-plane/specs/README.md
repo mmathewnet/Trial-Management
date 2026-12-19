@@ -8,11 +8,12 @@ The control plane manages tenants. The data plane is the business application ea
 
 | Area | Decision |
 | --- | --- |
-| Tenant data isolation | One Postgres schema per tenant (`tenant_<slug>`, hyphens as underscores) and one non-login database role per tenant, assumed with `SET LOCAL ROLE`; control plane in its own `control` schema; same cluster as the data plane (ADR-001, 16 Dec 2026) |
+| Tenant data isolation | One Postgres schema per tenant (`tenant_<slug>`, hyphens as underscores) and one non-login database role per tenant, assumed with `SET LOCAL ROLE`; control plane in its own `control` schema; same cluster as the data plane (ADR-009, 16 Dec 2026) |
 | Tenant slug | `^[a-z][a-z0-9-]{2,30}$`, immutable; also the subdomain and realm suffix (16 Dec 2026) |
 | Tenant states v1 | `REQUESTED`, `PROVISIONING`, `ACTIVE`, `SUSPENDED`, `FAILED`; migration failure is a separate flag (16 Dec 2026) |
-| Main language | Java 21 for all backend services and business logic; Node.js BFF and Python analytics in limited roles only (ADR-005, 16 Dec 2026) |
-| Plane boundary | Data plane never touches `control`; uses tenant-directory, entitlements, configuration and usage APIs; events through an outbox (ADR-002) |
+| Main language | Java 21 for all backend services and business logic; Node.js BFF and Python analytics in limited roles only (ADR-012, 16 Dec 2026) |
+| Database layout | One database `ctms`: schema `control` plus one schema per tenant; planes separated by schema grants (ADR-013, 19 Dec 2026) |
+| Plane boundary | Data plane never touches `control`; uses tenant-directory, entitlements, configuration and usage APIs; events through an outbox (ADR-010) |
 | Identity | Keycloak (self-managed, latest secure release), one realm per tenant, plus a `platform` realm for our operators |
 | Login in v1 | Local users in each realm, and per-tenant OIDC federation (tenant's own IdP brokered by Keycloak); tested with Keycloak, compatible with Azure Entra ID and Okta |
 | Later | SAML, SCIM, custom roles, offboarding, billing integration, data residency |

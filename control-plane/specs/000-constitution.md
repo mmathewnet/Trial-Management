@@ -4,9 +4,9 @@ These rules bind every spec, plan, task and line of code. Claude Code reads this
 
 ## Article 1 — Tenant isolation
 
-1. Every tenant's business data lives only in its own Postgres schema, named `tenant_` + the slug with `-` replaced by `_` (e.g. slug `acme-labs` → `tenant_acme_labs`), read from `control.tenants.schema_name` (ADR-001). Control-plane data lives only in the `control` schema.
+1. Every tenant's business data lives only in its own Postgres schema, named `tenant_` + the slug with `-` replaced by `_` (e.g. slug `acme-labs` → `tenant_acme_labs`), read from `control.tenants.schema_name` (ADR-009). Control-plane data lives only in the `control` schema.
 2. The tenant is resolved once per request, from the verified token (realm issuer and `tenant_id` claim) and the subdomain; the two must agree, or the request is rejected.
-3. Database access sets the tenant inside a transaction with `SET LOCAL ROLE <tenant role>` and `SET LOCAL search_path`. Session-level `SET ROLE` or `SET search_path` is forbidden. Each tenant has its own non-login role with rights on its own schema only; the application login role inherits no tenant rights (ADR-001).
+3. Database access sets the tenant inside a transaction with `SET LOCAL ROLE <tenant role>` and `SET LOCAL search_path`. Session-level `SET ROLE` or `SET search_path` is forbidden. Each tenant has its own non-login role with rights on its own schema only; the application login role inherits no tenant rights (ADR-009).
 4. No application code builds SQL from a tenant name. Schema identifiers are validated against `^[a-z][a-z0-9_]{2,40}$` and always quoted.
 5. Every release passes the automated cross-tenant isolation suite (spec 009). A failing isolation test blocks the release; there is no override.
 
@@ -38,7 +38,7 @@ These rules bind every spec, plan, task and line of code. Claude Code reads this
 
 ## Article 6 — Technology boundaries
 
-1. Java is the main programming language. All backend services and business logic are Java 21 (Spring Boot). The Node.js BFF only aggregates, shapes responses and handles sessions for the React apps (ADR-005).
+1. Java is the main programming language. All backend services and business logic are Java 21 (Spring Boot). The Node.js BFF only aggregates, shapes responses and handles sessions for the React apps (ADR-012).
 2. Python services read data and write only to their own `analytics` schema; they never write to `control` or tenant schemas and are never on a request's critical path.
 3. Schema changes only through Liquibase changesets, separated into a `control` track and a `tenant` track.
 
