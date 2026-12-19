@@ -312,8 +312,8 @@ A 404 is returned for an unknown id, and also for a malformed UUID, so ids canno
 
 ## 10. Security
 
-- Authentication: OAuth2 resource server; tokens must come from the `platform` realm; tenant-realm tokens get 403 (constitution 2.4, spec 004 FR-004-3).
-- Authorization: checked in the application service via `@RequiresPermission`, never only in the UI.
+- Authentication: OAuth2 resource server (T07). Trusted issuers are realms of our own Keycloak (`cp.security.keycloak-url`): `platform` and `t-<slug>`; anything else, including `master`, gets 401. Each token is checked against its realm's keys, issuer and expiry (clock skew 30 s). `/api/v1/tenants/**` and `/internal/**` accept only `platform`-realm tokens; a valid tenant-realm token gets 403 (constitution 2.4, spec 004 FR-004-3).
+- Authorization: `@RequiresPermission` on every controller method, enforced by an interceptor before the method runs, never only in the UI. Permissions come only from `platform`-realm roles (`realm_access.roles`) and client scopes (`scope`). An `/api` or `/internal` endpoint without the annotation is refused at run time, and TS-001-53 fails the build.
 - Input: bean validation on every field; request body size limit 16 KB; unknown JSON properties rejected.
 - SQL: Spring JDBC with bound parameters only. No SQL is built from slugs or names; schema names are never used in SQL in this spec.
 - Secrets: database and Keycloak admin credentials from Vault (local dev: environment variables from an untracked `.env`).

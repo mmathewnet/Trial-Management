@@ -1,0 +1,24 @@
+package com.cip.controlplane.shared.security;
+
+/**
+ * Permissions of the control-plane API (spec 004 FR-004-1, plan section 8). Spec 004 extends this list.
+ */
+public enum Permission {
+
+    TENANT_CREATE("tenant:create"),
+    TENANT_READ("tenant:read"),
+    TENANT_SUSPEND("tenant:suspend"),
+    TENANT_REACTIVATE("tenant:reactivate"),
+    DIRECTORY_READ("directory:read");
+
+    private final String code;
+
+    Permission(String code) {
+        this.code = code;
+    }
+
+    /** The code used as the granted authority and in logs, for example {@code tenant:read}. */
+    public String code() {
+        return code;
+    }
+}

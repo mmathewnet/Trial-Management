@@ -58,6 +58,7 @@ Keycloak performance is known to degrade as realm count grows into the hundreds.
 
 ## Open questions
 
+- AC-003-6 ("its realm refuses sign-in") conflicts with the decision of 19 Dec 2026 that a suspended tenant stays read-only and can still sign in (spec 001 FR-001-5). Change AC-003-6 to match before spec 003 is planned? (OPEN-QUESTIONS 28)
 - Should operators sign in to the `platform` realm through our corporate IdP?
 - Is MFA required for tenant admins by default, or left to each tenant's policy?
 - Resolved 15 Dec 2026: self-managed Keycloak on Kubernetes, on the latest secure release, patched as security releases ship.

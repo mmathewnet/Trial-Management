@@ -15,7 +15,8 @@ import org.junit.jupiter.api.Test;
 class ArchitectureRulesDetectViolationsTest {
 
     private static final JavaClasses FIXTURES =
-        new ClassFileImporter().importPackages("com.cip.controlplane.architecture.fixtures");
+        // com.cip.archfixtures holds fixtures that must stay outside component scanning (controllers).
+        new ClassFileImporter().importPackages("com.cip.controlplane.architecture.fixtures", "com.cip.archfixtures");
 
     @Test
     @DisplayName("TS-001-50 rule flags a domain class that uses Spring")
@@ -27,6 +28,12 @@ class ArchitectureRulesDetectViolationsTest {
     @DisplayName("TS-001-52 rule flags a class outside the tenant module that uses tenant.domain")
     void moduleRuleFlagsDomainUseFromOutside() {
         assertViolated(ArchitectureRules.MODULES_MEET_ONLY_THROUGH_APPLICATION, "UsesTenantDomainFromOutside");
+    }
+
+    @Test
+    @DisplayName("TS-001-53 rule flags a controller method without @RequiresPermission")
+    void permissionRuleFlagsUnannotatedEndpoint() {
+        assertViolated(ArchitectureRules.ENDPOINTS_DECLARE_PERMISSION, "ControllerWithoutPermission");
     }
 
     @Test

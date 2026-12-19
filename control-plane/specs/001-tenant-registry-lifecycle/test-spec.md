@@ -13,7 +13,7 @@ This document lists every automated test for spec 001, written before the code (
 | --- | --- | --- | --- |
 | Unit | Domain rules: slug, derived names, transitions | Plain Java, no Spring | JUnit 5, AssertJ |
 | Integration | Repositories, transactions, locks, idempotency, grants | Real PostgreSQL 16+ (Testcontainers) | Spring Boot Test, Testcontainers |
-| API | HTTP contract, status codes, problem details, authentication, authorization | Full service + real PostgreSQL + real Keycloak (Testcontainers) | Spring Boot Test (`MockMvc` / `RestClient`), Testcontainers, `testcontainers-keycloak` |
+| API | HTTP contract, status codes, problem details, authentication, authorization | Full service + real PostgreSQL + real Keycloak (Testcontainers) | Spring Boot Test, JDK `HttpClient`, Testcontainers (`GenericContainer` with the Keycloak image; no extra library) |
 | End-to-end identity | Read-only suspension: sign-in still works, data-plane writes blocked, reads allowed | Real Keycloak + stub data-plane app using `tenant-directory-client` | Same, plus a test-only Spring app |
 | Architecture | Module and layer boundaries | Compiled classes | ArchUnit |
 | Performance | AC-001-1 latency | Dedicated environment | JUnit, tag `performance` |
@@ -23,10 +23,10 @@ No mocks for PostgreSQL or Keycloak in any test that touches identity or isolati
 ## 2. Test environment and fixtures
 
 - **PostgreSQL** container (16+), database `ctms`, Liquibase control track applied at start; roles `cp_migrator`, `cp_app`, `cp_provisioner` and `dp_app` created by the same bootstrap script as production (ADR-013); the service connects as `cp_app`.
-- **Keycloak** container with realm `platform` imported from `src/test/resources/keycloak/platform-realm.json`:
+- **Keycloak** container (`KeycloakTestServer`) importing the same realm file as the local environment, `local/keycloak/platform-realm.json`:
   - realm roles `platform-admin` and `platform-support`
-  - users `pa-user` (role `platform-admin`), `ps-user` (role `platform-support`)
   - clients `crm-writer` (scope `tenants:write`), `crm-reader` (scope `tenants:read`), `dp-service` (scope `directory:read`)
+  - added through the admin API at start, with random passwords (no credential in the repository): users `pa-user` (role `platform-admin`) and `ps-user` (role `platform-support`), the public login client `cp-test`, and `cp-test-short-lived` (5 s tokens, for TS-001-31)
 - **Tenant realm fixture**: for identity tests, realm `t-<slug>` with one user `member1` is created directly through the Keycloak admin API (realm creation belongs to spec 003).
 - **Tenant fixture** helper `givenTenant(status)`: inserts a tenant in the requested status through the application service (not raw SQL), so history and audit rows are realistic.
 - **Clock**: an injectable `Clock`; tests that wait for the 60 s window shorten the directory cache to 2 s and assert the configured production value separately (TS-001-21).

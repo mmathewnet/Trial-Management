@@ -1,6 +1,7 @@
 package com.cip.controlplane.shared.web;
 
 import java.net.URI;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -50,6 +51,22 @@ public final class Problems {
     public static ResponseEntity<ProblemDetail> validation(HttpServletRequest request, List<FieldError> errors) {
         return response(ProblemType.VALIDATION_ERROR, defaultDetail(ProblemType.VALIDATION_ERROR), request,
                 request.getRequestURI(), Map.of(ERRORS, errors), HttpHeaders.EMPTY);
+    }
+
+    /** The problem as JSON members, for code that writes the response itself (security filters). */
+    public static Map<String, Object> toMap(ProblemDetail problem) {
+        Map<String, Object> members = new LinkedHashMap<>();
+        members.put("type", problem.getType().toString());
+        members.put("title", problem.getTitle());
+        members.put("status", problem.getStatus());
+        members.put("detail", problem.getDetail());
+        if (problem.getInstance() != null) {
+            members.put("instance", problem.getInstance().toString());
+        }
+        if (problem.getProperties() != null) {
+            members.putAll(problem.getProperties());
+        }
+        return members;
     }
 
     /** Fixed detail text for problems raised by the framework rather than by our own code. */

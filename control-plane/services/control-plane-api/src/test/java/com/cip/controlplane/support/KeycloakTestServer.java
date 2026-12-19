@@ -1,0 +1,245 @@
+package com.cip.controlplane.support;
+
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
+
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.utility.DockerImageName;
+import org.testcontainers.utility.MountableFile;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * One Keycloak container per test JVM (test spec section 2). It imports the same {@code platform} realm as the local
+ * environment ({@code local/keycloak/platform-realm.json}); test users, the test login client and tenant realms are
+ * added through the admin API with random passwords, so no credential is stored in the repository.
+ *
+ * <p>Spec 001, task T07.
+ */
+public final class KeycloakTestServer {
+
+    /** Keep in step with {@code local/docker-compose.yml}. */
+    private static final String IMAGE = "quay.io/keycloak/keycloak:26.8.3";
+
+    public static final String PLATFORM = "platform";
+    /** Public client with password login, used only by tests to sign users in. */
+    public static final String TEST_CLIENT = "cp-test";
+    /** Confidential client whose access tokens live five seconds, for the expiry test. */
+    public static final String SHORT_LIVED_CLIENT = "cp-test-short-lived";
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    private static final String ADMIN_PASSWORD = randomSecret();
+
+    private static final Map<String, String> USER_PASSWORDS = new ConcurrentHashMap<>();
+    private static final Map<String, String> CLIENT_SECRETS = new ConcurrentHashMap<>();
+
+    private static final GenericContainer<?> CONTAINER = start();
+
+    static {
+        setUpPlatformRealm();
+    }
+
+    private KeycloakTestServer() {
+    }
+
+    /** Base URL as it appears in token issuers. */
+    public static String url() {
+        return "http://" + CONTAINER.getHost() + ":" + CONTAINER.getMappedPort(8080);
+    }
+
+    public static String issuer(String realm) {
+        return url() + "/realms/" + realm;
+    }
+
+    // ----- tokens -----
+
+    /** Access token of a {@code platform} user: {@code pa-user} (platform-admin) or {@code ps-user} (platform-support). */
+    public static String platformUserToken(String username) {
+        return passwordToken(PLATFORM, username);
+    }
+
+    /** Access token of a machine client in realm {@code platform}, by client credentials. */
+    public static String clientToken(String clientId) {
+        return token(PLATFORM, Map.of("grant_type", "client_credentials", "client_id", clientId,
+                "client_secret", clientSecret(clientId)));
+    }
+
+    /** Access token of user {@code member1} (role {@code tenant-admin}) in tenant realm {@code t-<slug>}. */
+    public static String tenantUserToken(String slug) {
+        String realm = "t-" + slug;
+        ensureTenantRealm(realm);
+        return passwordToken(realm, "member1");
+    }
+
+    /** Access token of Keycloak's own administrator, from realm {@code master}. */
+    public static String masterAdminToken() {
+        return token("master", Map.of("grant_type", "password", "client_id", "admin-cli",
+                "username", "admin", "password", ADMIN_PASSWORD));
+    }
+
+    // ----- set-up -----
+
+    private static GenericContainer<?> start() {
+        Path realmFile = Path.of(System.getProperty("ctms.keycloakRealm", "../../local/keycloak/platform-realm.json"))
+                .toAbsolutePath().normalize();
+        if (!Files.isRegularFile(realmFile)) {
+            throw new IllegalStateException("Realm file not found: " + realmFile);
+        }
+        GenericContainer<?> container = new GenericContainer<>(DockerImageName.parse(IMAGE))
+                .withExposedPorts(8080)
+                .withEnv("KC_BOOTSTRAP_ADMIN_USERNAME", "admin")
+                .withEnv("KC_BOOTSTRAP_ADMIN_PASSWORD", ADMIN_PASSWORD)
+                .withCommand("start-dev", "--import-realm")
+                .withCopyFileToContainer(MountableFile.forHostPath(realmFile),
+                        "/opt/keycloak/data/import/platform-realm.json")
+                .waitingFor(Wait.forHttp("/realms/" + PLATFORM).forPort(8080).forStatusCode(200)
+                        .withStartupTimeout(Duration.ofMinutes(3)));
+        container.start();
+        return container;
+    }
+
+    private static void setUpPlatformRealm() {
+        createClient(PLATFORM, Map.of("clientId", TEST_CLIENT, "publicClient", true,
+                "directAccessGrantsEnabled", true, "standardFlowEnabled", false,
+                "defaultClientScopes", List.of("basic", "roles")));
+        createClient(PLATFORM, Map.of("clientId", SHORT_LIVED_CLIENT, "publicClient", false,
+                "serviceAccountsEnabled", true, "standardFlowEnabled", false,
+                "attributes", Map.of("access.token.lifespan", "5"),
+                "defaultClientScopes", List.of("basic", "roles", "tenants:read")));
+        createUser(PLATFORM, "pa-user", "platform-admin");
+        createUser(PLATFORM, "ps-user", "platform-support");
+    }
+
+    private static synchronized void ensureTenantRealm(String realm) {
+        if (USER_PASSWORDS.containsKey(realm + "/member1")) {
+            return;
+        }
+        String password = randomSecret();
+        Map<String, Object> user = new LinkedHashMap<>();
+        user.put("username", "member1");
+        user.put("enabled", true);
+        user.put("email", "member1@example.test");
+        user.put("emailVerified", true);
+        user.put("firstName", "Member");
+        user.put("lastName", "One");
+        user.put("credentials", List.of(Map.of("type", "password", "value", password, "temporary", false)));
+        user.put("realmRoles", List.of("tenant-admin"));
+        // A realm created without a client-scope list gets Keycloak's built-in scopes (sub, realm roles).
+        admin("POST", "/admin/realms", Map.of(
+                "realm", realm,
+                "enabled", true,
+                "roles", Map.of("realm", List.of(Map.of("name", "tenant-admin"))),
+                "clients", List.of(Map.of("clientId", TEST_CLIENT, "publicClient", true,
+                        "directAccessGrantsEnabled", true, "standardFlowEnabled", false)),
+                "users", List.of(user)));
+        USER_PASSWORDS.put(realm + "/member1", password);
+    }
+
+    private static void createClient(String realm, Map<String, Object> client) {
+        admin("POST", "/admin/realms/" + realm + "/clients", client);
+    }
+
+    private static void createUser(String realm, String username, String role) {
+        String password = randomSecret();
+        Map<String, Object> user = new LinkedHashMap<>();
+        user.put("username", username);
+        user.put("enabled", true);
+        user.put("email", username + "@example.test");
+        user.put("emailVerified", true);
+        user.put("firstName", "Test");
+        user.put("lastName", username);
+        user.put("credentials", List.of(Map.of("type", "password", "value", password, "temporary", false)));
+        admin("POST", "/admin/realms/" + realm + "/users", user);
+        String userId = adminGet("/admin/realms/" + realm + "/users?exact=true&username=" + username).get(0).get("id").asString();
+        JsonNode roleRep = adminGet("/admin/realms/" + realm + "/roles/" + role);
+        admin("POST", "/admin/realms/" + realm + "/users/" + userId + "/role-mappings/realm", List.of(roleRep));
+        USER_PASSWORDS.put(realm + "/" + username, password);
+    }
+
+    private static String clientSecret(String clientId) {
+        return CLIENT_SECRETS.computeIfAbsent(clientId, id -> {
+            String internalId = adminGet("/admin/realms/" + PLATFORM + "/clients?clientId=" + id).get(0).get("id").asString();
+            return adminGet("/admin/realms/" + PLATFORM + "/clients/" + internalId + "/client-secret").get("value").asString();
+        });
+    }
+
+    private static String passwordToken(String realm, String username) {
+        String password = USER_PASSWORDS.get(realm + "/" + username);
+        if (password == null) {
+            throw new IllegalArgumentException("Unknown test user " + realm + "/" + username);
+        }
+        return token(realm, Map.of("grant_type", "password", "client_id", TEST_CLIENT,
+                "username", username, "password", password));
+    }
+
+    // ----- HTTP -----
+
+    private static String token(String realm, Map<String, String> form) {
+        String body = form.entrySet().stream()
+                .map(e -> URLEncoder.encode(e.getKey(), StandardCharsets.UTF_8) + "="
+                        + URLEncoder.encode(e.getValue(), StandardCharsets.UTF_8))
+                .collect(Collectors.joining("&"));
+        HttpRequest request = HttpRequest.newBuilder(URI.create(issuer(realm) + "/protocol/openid-connect/token"))
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString(body))
+                .build();
+        JsonNode response = JSON.readTree(send(request));
+        return response.get("access_token").asString();
+    }
+
+    private static void admin(String method, String path, Object body) {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(url() + path))
+                .header("Authorization", "Bearer " + masterAdminToken())
+                .header("Content-Type", "application/json")
+                .method(method, HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body)))
+                .build();
+        send(request);
+    }
+
+    private static JsonNode adminGet(String path) {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(url() + path))
+                .header("Authorization", "Bearer " + masterAdminToken())
+                .GET()
+                .build();
+        return JSON.readTree(send(request));
+    }
+
+    private static String send(HttpRequest request) {
+        try {
+            HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() >= 300) {
+                throw new IllegalStateException("Keycloak " + request.method() + " " + request.uri().getPath()
+                        + " returned " + response.statusCode() + ": " + response.body());
+            }
+            return response.body();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static String randomSecret() {
+        byte[] bytes = new byte[24];
+        new SecureRandom().nextBytes(bytes);
+        return HexFormat.of().formatHex(bytes);
+    }
+}

@@ -138,7 +138,7 @@ class ProblemDetailsTest extends PostgresIntegrationTest {
     @Test
     @DisplayName("T06 unknown path gives a not-found problem")
     void unknownPath() throws Exception {
-        assertProblem(get("/no/such/path"), 404, "not-found");
+        assertProblem(get("/test-only/no/such/path"), 404, "not-found");
     }
 
     @Test

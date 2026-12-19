@@ -11,28 +11,86 @@
   "accessTokenLifespan": 300,
   "roles": {
     "realm": [
-      { "name": "platform-admin", "description": "Platform admin: all spec 001 operations" },
-      { "name": "platform-support", "description": "Platform support: read only" }
+      {
+        "name": "platform-admin",
+        "description": "Platform admin: all spec 001 operations"
+      },
+      {
+        "name": "platform-support",
+        "description": "Platform support: read only"
+      }
     ]
   },
   "clientScopes": [
     {
+      "name": "basic",
+      "description": "Subject claim (sub) in every token",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "config": {
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "roles",
+      "description": "Realm roles in realm_access.roles",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "realm roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "realm_access.roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
       "name": "tenants:write",
       "description": "Create tenants (CRM)",
       "protocol": "openid-connect",
-      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "false" }
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
     },
     {
       "name": "tenants:read",
       "description": "Read tenants (CRM)",
       "protocol": "openid-connect",
-      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "false" }
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
     },
     {
       "name": "directory:read",
       "description": "Read the tenant directory (data plane)",
       "protocol": "openid-connect",
-      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "false" }
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
     }
   ],
   "clients": [
@@ -47,7 +105,11 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "fullScopeAllowed": false,
-      "defaultClientScopes": ["tenants:write"],
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "tenants:write"
+      ],
       "optionalClientScopes": []
     },
     {
@@ -61,7 +123,11 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "fullScopeAllowed": false,
-      "defaultClientScopes": ["tenants:read"],
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "tenants:read"
+      ],
       "optionalClientScopes": []
     },
     {
@@ -75,8 +141,17 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "fullScopeAllowed": false,
-      "defaultClientScopes": ["directory:read"],
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "directory:read"
+      ],
       "optionalClientScopes": []
     }
-  ]
+  ],
+  "defaultDefaultClientScopes": [
+    "basic",
+    "roles"
+  ],
+  "defaultOptionalClientScopes": []
 }

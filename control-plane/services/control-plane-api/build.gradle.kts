@@ -10,6 +10,7 @@ dependencies {
     implementation(libs.spring.boot.starter.jdbc)
     implementation(libs.spring.boot.starter.liquibase)
     implementation(libs.spring.boot.starter.validation)
+    implementation(libs.spring.boot.starter.security.oauth2.resource.server)
     runtimeOnly(libs.postgresql)
 
     testImplementation(libs.spring.boot.starter.test)

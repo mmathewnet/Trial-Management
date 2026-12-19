@@ -26,6 +26,9 @@ class ArchitectureTest {
     static final ArchRule TS_001_52_no_cycles_between_modules = ArchitectureRules.NO_CYCLES_BETWEEN_MODULES;
 
     @ArchTest
+    static final ArchRule TS_001_53_endpoints_declare_permission = ArchitectureRules.ENDPOINTS_DECLARE_PERMISSION;
+
+    @ArchTest
     static final ArchRule TS_001_54_only_domain_writes_status = ArchitectureRules.ONLY_DOMAIN_WRITES_STATUS;
 
     @ArchTest

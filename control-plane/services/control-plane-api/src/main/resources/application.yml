@@ -19,6 +19,12 @@ spring:
     user: ${CP_DB_MIGRATOR_USERNAME}
     password: ${CP_DB_MIGRATOR_PASSWORD}
 
+cp:
+  security:
+    # Base URL of Keycloak as it appears in token issuers (spec 001 T07). Only realm "platform" and tenant realms
+    # "t-<slug>" of this Keycloak are trusted.
+    keycloak-url: ${CP_KEYCLOAK_URL}
+
 server:
   # Never send stack traces or exception details to clients (root CLAUDE.md §5.6).
   error:

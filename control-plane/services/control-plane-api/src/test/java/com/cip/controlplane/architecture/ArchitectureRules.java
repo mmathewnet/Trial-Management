@@ -1,9 +1,16 @@
 package com.cip.controlplane.architecture;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 import java.util.List;
+
+import org.springframework.boot.webmvc.error.ErrorController;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.cip.controlplane.shared.security.RequiresPermission;
 
 import com.cip.controlplane.tenant.domain.Tenant;
 import com.cip.controlplane.tenant.domain.TenantStatus;
@@ -66,6 +73,15 @@ public final class ArchitectureRules {
         .that().resideOutsideOfPackages(BASE + "tenant.domain..", BASE + "tenant.infrastructure..")
         .should().callMethodWhere(callTo(Tenant.class, "restore"))
         .as("TS-001-54 only tenant.infrastructure calls Tenant.restore");
+
+    /** TS-001-53: every endpoint declares its permission (preview of spec 004 AC-004-5). */
+    public static final ArchRule ENDPOINTS_DECLARE_PERMISSION = methods()
+        .that().areDeclaredInClassesThat().areAnnotatedWith(RestController.class)
+        .and().areDeclaredInClassesThat().areNotAssignableTo(ErrorController.class)
+        .and().areMetaAnnotatedWith(RequestMapping.class)
+        .should().beAnnotatedWith(RequiresPermission.class)
+        .allowEmptyShould(true)
+        .as("TS-001-53 every controller endpoint is annotated with @RequiresPermission");
 
     private static ArchRule onlyApplicationPackageIsPublic(String module) {
         String root = BASE + module;
