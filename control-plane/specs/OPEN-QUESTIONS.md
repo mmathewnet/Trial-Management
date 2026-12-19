@@ -13,7 +13,7 @@ The four blocking questions were answered on 15 Dec 2026, so the build can start
 | 5 | 001 | Does suspension also block read-only access and exports? | Answered 19 Dec 2026: no; all users keep read-only access, writes are blocked |
 | 6 | 001 | Can Platform support suspend, or Platform admin only? | Answered 19 Dec 2026: Platform admin only |
 | 7 | 002 | Maintenance window per tenant for long migrations? | Answered 19 Dec 2026: no window; migrations run online without long locks (limit proposed in plan 002) |
-| 8 | 002 | Is a tenant whose migration failed kept live on the old version, or read-only? | No |
+| 8 | 002 | Is a tenant whose migration failed kept live on the old version, or read-only? | Answered 19 Dec 2026: stays live on the old version; app must support both versions during a wave |
 | 9 | 003 | Operators sign in via our corporate IdP? | Answered 19 Dec 2026: yes (which IdP: plan 003) |
 | 10 | 003 | MFA mandatory for tenant admins by default? | Answered 19 Dec 2026: not for now; off by default, tenant's choice |
 | 11 | 004 | Support access to tenant data in v1, or deferred? | Answered 19 Dec 2026: deferred; none in v1 |

@@ -62,4 +62,4 @@ Automatic rollback of tenant migrations (we fix forward), migrations of the data
 ## Open questions
 
 - Resolved 19 Dec 2026 (OPEN-QUESTIONS 7): no per-tenant maintenance window. Migrations must run online, without long locks on tenant tables; the plan for spec 002 proposes the lock-time limit and how long changes are split up.
-- Should a `MIGRATION_FAILED` tenant stay available to users on the old version, or be put in read-only mode?
+- Resolved 19 Dec 2026 (OPEN-QUESTIONS 8): a tenant whose migration failed stays live on the old schema version, flagged for operators to retry. The application must therefore work with both the old and the new schema version during a migration wave.
