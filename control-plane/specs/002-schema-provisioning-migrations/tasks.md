@@ -47,7 +47,7 @@ Tasks run in order. Each one is a single pull request named `002-Tnn: <title>`. 
 
 ### T07 · Migration runner and waves
 - `MIGRATE` job step; wave orchestrator (canary, batches of 50, max 5 parallel, 5 % pause, failed canary pauses), selection of `ACTIVE` and `SUSPENDED` tenants, "one version behind" rule (plan D10, D11), `tenant_schema_versions` updates, audit of wave actions.
-- **Tests:** TS-002-06, TS-002-07, TS-002-18, TS-002-19, TS-002-27 (part).
+- **Tests:** TS-002-06 (10 tenants), TS-002-07, TS-002-18, TS-002-19, TS-002-27 (part), TS-002-29.
 - **AC:** **AC-002-6**, **AC-002-7**.
 
 ### T08 · Migration API
@@ -62,10 +62,10 @@ Tasks run in order. Each one is a single pull request named `002-Tnn: <title>`. 
 - **Tests:** TS-002-35, TS-002-40, TS-002-41, TS-002-42, TS-002-53, TS-001-62 (updated document).
 - **AC:** none new (confirms all).
 
-### T10 · Provisioning latency test
-- Performance test with tag `performance`, run by `./gradlew performanceTest`.
-- **Tests:** TS-002-60.
-- **AC:** **AC-002-1** (2-minute limit).
+### T10 · Performance tests
+- Tests with tag `performance`, run by `./gradlew performanceTest`, not by the normal build.
+- **Tests:** TS-002-60 (provisioning latency), TS-002-61 (100-tenant wave).
+- **AC:** **AC-002-1** (2-minute limit), **AC-002-6** (full size).
 
 ---
 
@@ -78,7 +78,7 @@ Tasks run in order. Each one is a single pull request named `002-Tnn: <title>`. 
 | AC-002-3 | T05 |
 | AC-002-4 | T01, T04, T06 |
 | AC-002-5 | T05 |
-| AC-002-6 | T07, T08 |
+| AC-002-6 | T07, T08, T10 (100 tenants) |
 | AC-002-7 | T07, T08 |
 
 Every test of the test spec is assigned to a task. TS-002-24, TS-002-27 and TS-002-36 are split across the tasks that add the behaviour they check.

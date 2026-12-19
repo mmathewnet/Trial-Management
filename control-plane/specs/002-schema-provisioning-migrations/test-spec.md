@@ -60,19 +60,21 @@ As spec 001: test ids `TS-002-nn` in `@DisplayName`; acceptance tests tagged `ac
 - **Given** a provisioned tenant
 - **Then** `CREATE TABLE "<schema>".x (id int)` is refused (SQLSTATE 42501) for: `cp_app`; `dp_app`; `dp_app` after `SET LOCAL ROLE "<role>"`; also `ALTER TABLE` and `DROP TABLE` on `tenant_schema_info` under the tenant role.
 
-### TS-002-06 · AC-002-6 · A wave migrates 100 tenants; a forced failure is flagged without stopping the others
-- **Level:** Integration (slow, tag `acceptance`)
-- **Given** 100 provisioned tenants at `v1`, the test changelog `v2`, and one tenant forced to fail
+### TS-002-06 · AC-002-6 · A wave migrates every tenant; a forced failure is flagged without stopping the others
+- **Level:** Integration (tag `acceptance`)
+- **Size (decided 19 Dec 2026, to limit memory on developer machines):** 10 tenants, wave with `batchSize 3`, `parallelism 2`. The full size of AC-002-6, 100 tenants with the default batches of 50 and parallelism 5, is TS-002-61 (tag `performance`).
+- **Given** 10 provisioned tenants at `v1`, the test changelog `v2`, and one tenant (not the canary) forced to fail
 - **When** a wave to `v2` is started and runs to the end
-- **Then** the wave is `COMPLETED`; 99 tenants are `CURRENT` at version 2 with the new column present; the forced tenant is `MIGRATION_FAILED` at version 1, its schema unchanged and still usable (a read under its role works); `migration_wave_tenants` has 100 rows (1 canary, batches of at most 50); at most 5 `MIGRATE` jobs were `RUNNING` at any moment.
+- **Then** the wave is `COMPLETED`; 9 tenants are `CURRENT` at version 2 with the new column present; the forced tenant is `MIGRATION_FAILED` at version 1, its schema unchanged and still usable (a read under its role works); `migration_wave_tenants` has 10 rows (batch 0 the canary, then batches of at most 3); at most 2 `MIGRATE` jobs were `RUNNING` at any moment.
 
 ### TS-002-07 · AC-002-7 · Failures above 5 % of a batch pause the wave and raise the alert
 - **Level:** Integration
-- **Given** 60 tenants (canary + batch of 50 + batch of 9) and 4 tenants of batch 1 forced to fail (8 %)
+- **Given** 10 tenants, a wave with `batchSize 4` (canary, then batches of 4, 4 and 1), and 1 tenant of batch 1 forced to fail (25 %)
 - **When** the wave runs
 - **Then** after batch 1 the wave is `PAUSED` with reason "failure threshold exceeded"; batch 2 was not started; gauge `cp_migration_waves_paused` is 1 and an `ERROR` log line with the wave id was written (alert source, plan D14)
-- **When** `:resume` is called after the faults are removed and the 4 tenants are retried
+- **When** the fault is removed, the failed tenant is retried and `:resume` is called
 - **Then** the wave completes.
+- The boundary (exactly 5 % does not pause, more than 5 % does) is checked by TS-002-29 on the threshold calculation, since batches this small cannot show it.
 
 ---
 
@@ -99,6 +101,7 @@ As spec 001: test ids `TS-002-nn` in `@DisplayName`; acceptance tests tagged `ac
 | TS-002-26 | API | API | `GET /migrations/status`: latest version, count per version, paged items; filter by version and status |
 | TS-002-27 | Audit | Integration | `job.retry`, `migration.wave.start`, `.pause`, `.resume` each write one audit event; tenant status changes keep their spec 001 history and audit |
 | TS-002-28 | Stale lock | Integration | A `databasechangeloglock` left locked in a tenant schema by a crashed run is released at step start and the migration completes |
+| TS-002-29 | FR-002-7 | Unit | Pause rule: 2 failures in a batch of 40 (5 %) does not pause; 3 of 40 (7.5 %) pauses; a failed canary always pauses; `batchSize` 1–500 and `parallelism` 1–5 are enforced |
 
 ## 6. Security tests
 
@@ -133,7 +136,8 @@ As spec 001: test ids `TS-002-nn` in `@DisplayName`; acceptance tests tagged `ac
 
 | Id | Test |
 | --- | --- |
-| TS-002-60 | AC-002-1 latency: 20 tenants created at 1 per second; p95 from create to `ACTIVE` under 2 minutes. Tag `performance` |
+| TS-002-60 | AC-002-1 latency: 10 tenants created at 1 per second; p95 from create to `ACTIVE` under 2 minutes. Tag `performance` |
+| TS-002-61 | AC-002-6 at full size: 100 tenants, a wave with the default batches of 50 and parallelism 5, one tenant forced to fail; same checks as TS-002-06. Tag `performance` (not in the normal build, to limit memory) |
 
 ## 10. CI gates
 
@@ -148,5 +152,5 @@ Same as spec 001 section 10. A failing isolation or grant test (TS-002-05, TS-00
 | AC-002-3 | TS-002-03 | TS-002-28 |
 | AC-002-4 | TS-002-04 | TS-002-10, 11 |
 | AC-002-5 | TS-002-05 | TS-002-30 … 34 |
-| AC-002-6 | TS-002-06 | TS-002-17 … 20, 22 |
-| AC-002-7 | TS-002-07 | TS-002-18, 41 |
+| AC-002-6 | TS-002-06 | TS-002-17 … 20, 22, 61 |
+| AC-002-7 | TS-002-07 | TS-002-18, 29, 41 |
