@@ -6,6 +6,7 @@ import java.security.SecureRandom;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.HexFormat;
 import java.util.Map;
 
@@ -85,6 +86,17 @@ public final class PostgresTestDatabase {
     /** Connects to {@code ctms} as the container superuser, for test fixtures only. */
     public static Connection connectAsSuperuser() throws SQLException {
         return DriverManager.getConnection(jdbcUrl(), CONTAINER.getUsername(), CONTAINER.getPassword());
+    }
+
+    /**
+     * Empties every control table created by Liquibase, as the superuser ({@code cp_app} may not delete history or
+     * audit rows). Gives each test a fresh state (test spec section 2).
+     */
+    public static void truncateControlTables() throws SQLException {
+        try (Connection c = connectAsSuperuser(); Statement s = c.createStatement()) {
+            s.execute("TRUNCATE control.audit_events, control.tenant_status_history, control.jobs, "
+                    + "control.idempotency_keys, control.tenants");
+        }
     }
 
     /** Runs the bootstrap script again inside the container, as an operator would. */

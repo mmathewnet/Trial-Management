@@ -68,7 +68,7 @@ flowchart LR
 control-plane/
 ├── settings.gradle.kts, build.gradle.kts, gradle/libs.versions.toml, gradlew
 ├── services/control-plane-api/
-│   └── src/main/java/com/cip/controlplane/{tenant,job,audit,identity,directory,shared}/…
+│   └── src/main/java/com/cip/controlplane/{tenant,job,audit,directory,shared}/…
 │       src/main/resources/db/changelog/control/…   (Liquibase control track)
 ├── libs/tenant-directory-client/                   (Java library for data-plane services)
 ├── local/docker-compose.yml                        (Postgres 16+, Keycloak for local runs)
@@ -120,7 +120,10 @@ CREATE TABLE control.tenants (
   created_at        timestamptz  NOT NULL,
   created_by        varchar(200) NOT NULL,
   updated_at        timestamptz  NOT NULL,
-  version           bigint       NOT NULL DEFAULT 0
+  version           bigint       NOT NULL DEFAULT 0,
+  -- Derived names must match the slug (FR-001-1), so they cannot drift even if the application is bypassed (T05)
+  CHECK (schema_name = 'tenant_' || replace(slug, '-', '_') AND db_role = schema_name || '_rw'
+         AND realm_name = 't-' || slug AND subdomain = slug)
 );
 CREATE INDEX tenants_status_idx       ON control.tenants (status);
 CREATE INDEX tenants_display_name_idx ON control.tenants (lower(display_name) text_pattern_ops);
@@ -149,6 +152,7 @@ CREATE TABLE control.idempotency_keys (
   expires_at      timestamptz  NOT NULL,
   PRIMARY KEY (caller, key)
 );
+CREATE INDEX idempotency_keys_expires_idx ON control.idempotency_keys (expires_at);   -- hourly cleanup (T05)
 
 -- Minimal versions; spec 002 and spec 009 extend them (D8)
 CREATE TABLE control.jobs (
@@ -185,7 +189,7 @@ CREATE TABLE control.audit_events (
 ```
 
 **Database roles** (ADR-013; created by a bootstrap script run by operators, not by the application):
-- `cp_migrator`: owns schema `control`, runs Liquibase at start-up.
+- `cp_migrator`: owns schema `control`, runs Liquibase at start-up (`spring.liquibase.user`); Liquibase's own `databasechangelog` tables live in `control`, with no rights for `cp_app`.
 - `cp_app`: `SELECT, INSERT, UPDATE` on `tenants`, `idempotency_keys`, `jobs`; `SELECT, INSERT` on `tenant_status_history` and `audit_events`; `DELETE` on `idempotency_keys` only. No DDL. No access to any tenant schema.
 - `dp_app` (data plane): no `USAGE` on schema `control`.
 - `REVOKE ALL ON SCHEMA public FROM PUBLIC` and `REVOKE CREATE ON DATABASE ctms FROM PUBLIC`.
@@ -315,7 +319,7 @@ A 404 is returned for an unknown id, and also for a malformed UUID, so ids canno
 | Dependency | Why | Already in the stack? |
 | --- | --- | --- |
 | Spring Boot 4 (web, validation, security, oauth2-resource-server, jdbc, actuator) | Service framework | Yes (ADR-012) |
-| Liquibase | Control-track migrations | Yes (ADR-012) |
+| Liquibase | Control-track migrations | Yes (ADR-012). Note: version 5 (managed by Spring Boot 4.2) is licensed FSL-1.1-ALv2, not Apache 2.0; internal use is permitted, only a product competing with Liquibase is not. Confirm with whoever approves licences. |
 | PostgreSQL JDBC driver | Database access | Yes |
 | springdoc-openapi | OpenAPI 3.1 generated from code (spec 010 FR-010-7) | New |
 | Micrometer + OpenTelemetry | Metrics and traces (spec 008) | Yes |

@@ -10,6 +10,14 @@ spring:
     url: ${CP_DB_URL}
     username: ${CP_DB_USERNAME}
     password: ${CP_DB_PASSWORD}
+  liquibase:
+    # Control track (constitution 3.3), applied at start-up by the schema owner cp_migrator, never by cp_app
+    # (plan section 5, ADR-013). Liquibase's own tracking tables live in schema control too.
+    change-log: classpath:db/changelog/control/db.changelog-master.yaml
+    default-schema: control
+    liquibase-schema: control
+    user: ${CP_DB_MIGRATOR_USERNAME}
+    password: ${CP_DB_MIGRATOR_PASSWORD}
 
 server:
   # Never send stack traces or exception details to clients (root CLAUDE.md §5.6).

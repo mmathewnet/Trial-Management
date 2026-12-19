@@ -1,0 +1,6 @@
+# Liquibase control track: schema "control" in database "ctms" (constitution 3.3, ADR-012, ADR-013).
+# Applied at start-up by cp_migrator. Never edit an applied changeset: add a new one.
+databaseChangeLog:
+  - include:
+      file: changes/001-tenant-registry.sql
+      relativeToChangelogFile: true
