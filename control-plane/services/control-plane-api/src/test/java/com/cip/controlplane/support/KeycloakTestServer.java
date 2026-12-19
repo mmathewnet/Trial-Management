@@ -88,6 +88,30 @@ public final class KeycloakTestServer {
         return passwordToken(realm, "member1");
     }
 
+    /** Access and refresh token of a signed-in user. */
+    public record Tokens(String access, String refresh) {
+    }
+
+    /** Signs in {@code member1} of tenant realm {@code t-<slug>} with a password, as a browser session would. */
+    public static Tokens tenantUserSignIn(String slug) {
+        String realm = "t-" + slug;
+        ensureTenantRealm(realm);
+        JsonNode response = JSON.readTree(tokenResponse(realm, Map.of("grant_type", "password", "client_id", TEST_CLIENT,
+                "username", "member1", "password", USER_PASSWORDS.get(realm + "/member1"))).body());
+        return new Tokens(response.get("access_token").asString(), response.get("refresh_token").asString());
+    }
+
+    /** Whether a refresh token is still accepted by its realm. */
+    public static boolean refreshWorks(String realm, String refreshToken) {
+        return tokenResponse(realm, Map.of("grant_type", "refresh_token", "client_id", TEST_CLIENT,
+                "refresh_token", refreshToken)).statusCode() == 200;
+    }
+
+    /** Whether a realm is enabled (a disabled realm refuses every sign-in). */
+    public static boolean realmEnabled(String realm) {
+        return adminGet("/admin/realms/" + realm).get("enabled").asBoolean();
+    }
+
     /** Access token of Keycloak's own administrator, from realm {@code master}. */
     public static String masterAdminToken() {
         return token("master", Map.of("grant_type", "password", "client_id", "admin-cli",
@@ -193,6 +217,14 @@ public final class KeycloakTestServer {
     // ----- HTTP -----
 
     private static String token(String realm, Map<String, String> form) {
+        HttpResponse<String> response = tokenResponse(realm, form);
+        if (response.statusCode() != 200) {
+            throw new IllegalStateException("Token request to " + realm + " returned " + response.statusCode());
+        }
+        return JSON.readTree(response.body()).get("access_token").asString();
+    }
+
+    private static HttpResponse<String> tokenResponse(String realm, Map<String, String> form) {
         String body = form.entrySet().stream()
                 .map(e -> URLEncoder.encode(e.getKey(), StandardCharsets.UTF_8) + "="
                         + URLEncoder.encode(e.getValue(), StandardCharsets.UTF_8))
@@ -201,8 +233,14 @@ public final class KeycloakTestServer {
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build();
-        JsonNode response = JSON.readTree(send(request));
-        return response.get("access_token").asString();
+        try {
+            return HTTP.send(request, HttpResponse.BodyHandlers.ofString());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static void admin(String method, String path, Object body) {
