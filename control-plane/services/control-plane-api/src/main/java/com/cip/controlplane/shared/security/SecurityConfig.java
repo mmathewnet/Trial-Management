@@ -44,7 +44,8 @@ public class SecurityConfig {
                         // The error page renders errors of requests that were already authorized.
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
-                        .requestMatchers("/api/v1/tenants", "/api/v1/tenants/**", "/internal/**")
+                        .requestMatchers("/api/v1/tenants", "/api/v1/tenants/**", "/api/v1/jobs/**",
+                                "/api/v1/migrations/**", "/internal/**")
                         .access(platformRealmOnly)
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2

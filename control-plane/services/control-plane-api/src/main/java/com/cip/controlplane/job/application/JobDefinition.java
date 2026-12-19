@@ -14,6 +14,13 @@ public interface JobDefinition {
     default void onFailed(JobContext context, String error) {
     }
 
+    /**
+     * Called when an operator retries a failed job, in the same transaction as the requeue (for example: tenant
+     * {@code FAILED → PROVISIONING}). Throwing cancels the retry.
+     */
+    default void onRetry(JobContext context) {
+    }
+
     /** Names to hide in stored and logged errors, such as the tenant's schema and role (plan 002 D13). */
     default List<String> redactions(JobContext context) {
         return List.of();

@@ -35,6 +35,17 @@ public interface JobRepository {
     /** Records the step's outcome; {@code note} (a redacted error or a skip reason) replaces the stored one if not null. */
     void finishStep(UUID jobId, String step, StepStatus status, String note, Instant now);
 
+    /** Reads the job and locks its row for the rest of the transaction (retry). */
+    Optional<Job> lockForRetry(UUID id);
+
+    /**
+     * Puts a failed job back in the queue: its failed (or interrupted) steps become {@code PENDING}; finished steps
+     * stay finished, so the job resumes at the step that failed (FR-002-2).
+     *
+     * @throws org.springframework.dao.DuplicateKeyException if the tenant already has a queued or running job
+     */
+    void requeue(UUID id, Instant now);
+
     /** Ends the job ({@code SUCCEEDED} or {@code FAILED}) and releases its lease. */
     void finishJob(UUID jobId, JobStatus status, String lastError, Instant now);
 }

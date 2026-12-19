@@ -9,7 +9,11 @@ public enum Permission {
     TENANT_READ("tenant:read"),
     TENANT_SUSPEND("tenant:suspend"),
     TENANT_REACTIVATE("tenant:reactivate"),
-    DIRECTORY_READ("directory:read");
+    DIRECTORY_READ("directory:read"),
+    JOB_READ("job:read"),
+    JOB_RETRY("job:retry"),
+    MIGRATION_READ("migration:read"),
+    MIGRATION_WRITE("migration:write");
 
     private final String code;
 

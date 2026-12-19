@@ -9,6 +9,44 @@ servers:
 security:
 - bearer: []
 paths:
+  /api/v1/jobs/{id}:
+    get:
+      operationId: get_1
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/JobDetails"
+          description: OK
+      tags:
+      - job-controller
+  /api/v1/jobs/{id}:retry:
+    post:
+      operationId: retry
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/JobDetails"
+          description: OK
+      tags:
+      - job-controller
   /api/v1/tenants:
     get:
       operationId: list
@@ -230,6 +268,39 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/StatusHistoryEntry"
+    JobDetails:
+      type: object
+      properties:
+        attempts:
+          type: integer
+          format: int32
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        lastError:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+        steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/Step"
+        tenantId:
+          type: string
+          format: uuid
+        traceId:
+          type: string
+        type:
+          type: string
     Page:
       type: object
       properties:
@@ -257,6 +328,27 @@ components:
         reason:
           type: string
         toStatus:
+          type: string
+    Step:
+      type: object
+      properties:
+        attempts:
+          type: integer
+          format: int32
+        error:
+          type: string
+        finishedAt:
+          type: string
+          format: date-time
+        name:
+          type: string
+        position:
+          type: integer
+          format: int32
+        startedAt:
+          type: string
+          format: date-time
+        status:
           type: string
     TenantDetailResponse:
       type: object

@@ -23,7 +23,9 @@ public record Job(
         List<String> steps,
         String lockedBy,
         Instant leaseUntil,
-        String lastError) {
+        String lastError,
+        Instant startedAt,
+        Instant finishedAt) {
 
     public Job {
         Objects.requireNonNull(id, "id");
@@ -39,6 +41,7 @@ public record Job(
     /** A new job, ready to run at {@code now}, with no attempts yet. */
     public static Job queued(UUID id, String type, UUID tenantId, Map<String, Object> payload, Instant now,
             String traceId, List<String> steps) {
-        return new Job(id, type, tenantId, JobStatus.QUEUED, payload, 0, now, now, traceId, steps, null, null, null);
+        return new Job(id, type, tenantId, JobStatus.QUEUED, payload, 0, now, now, traceId, steps, null, null, null, null,
+                null);
     }
 }

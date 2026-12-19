@@ -14,8 +14,9 @@ public final class PermissionMap {
     /** Realm roles of realm {@code platform} (names decided 19 Dec 2026). */
     static final Map<String, Set<Permission>> ROLES = Map.of(
             "platform-admin", EnumSet.of(Permission.TENANT_CREATE, Permission.TENANT_READ,
-                    Permission.TENANT_SUSPEND, Permission.TENANT_REACTIVATE),
-            "platform-support", EnumSet.of(Permission.TENANT_READ));
+                    Permission.TENANT_SUSPEND, Permission.TENANT_REACTIVATE, Permission.JOB_READ, Permission.JOB_RETRY,
+                    Permission.MIGRATION_READ, Permission.MIGRATION_WRITE),
+            "platform-support", EnumSet.of(Permission.TENANT_READ, Permission.JOB_READ, Permission.MIGRATION_READ));
 
     /** Client scopes of the machine clients {@code crm-writer}, {@code crm-reader} and {@code dp-service}. */
     static final Map<String, Set<Permission>> SCOPES = Map.of(

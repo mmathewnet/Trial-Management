@@ -28,7 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
 class JdbcJobRepository implements JobRepository {
 
     private static final String COLUMNS = "id, type, tenant_id, status, payload, attempts, run_after, created_at, "
-            + "trace_id, steps, locked_by, lease_until, last_error";
+            + "trace_id, steps, locked_by, lease_until, last_error, started_at, finished_at";
 
     private final JdbcClient jdbc;
     private final JsonMapper json;
@@ -145,6 +145,24 @@ class JdbcJobRepository implements JobRepository {
                 .update();
     }
 
+    @Override
+    public Optional<Job> lockForRetry(UUID id) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM control.jobs WHERE id = ? FOR UPDATE").param(id).query(this::map).optional();
+    }
+
+    @Override
+    public void requeue(UUID id, Instant now) {
+        jdbc.sql("""
+                UPDATE control.provisioning_job_steps SET status = 'PENDING', finished_at = NULL
+                WHERE job_id = ? AND status IN ('FAILED', 'RUNNING')
+                """).param(id).update();
+        jdbc.sql("""
+                UPDATE control.jobs SET status = 'QUEUED', run_after = ?, last_error = NULL, finished_at = NULL,
+                    locked_by = NULL, lease_until = NULL
+                WHERE id = ?
+                """).params(utc(now), id).update();
+    }
+
     private Job map(ResultSet rs, int rowNum) throws SQLException {
         return new Job(
                 rs.getObject("id", UUID.class),
@@ -159,7 +177,9 @@ class JdbcJobRepository implements JobRepository {
                 readList(rs.getString("steps")),
                 rs.getString("locked_by"),
                 instant(rs, "lease_until"),
-                rs.getString("last_error"));
+                rs.getString("last_error"),
+                instant(rs, "started_at"),
+                instant(rs, "finished_at"));
     }
 
     @SuppressWarnings("unchecked")

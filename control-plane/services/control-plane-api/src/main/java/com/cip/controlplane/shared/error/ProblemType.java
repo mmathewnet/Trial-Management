@@ -25,7 +25,14 @@ public enum ProblemType {
     SLUG_RESERVED("slug-reserved", 422, "Slug is reserved"),
     INVALID_TRANSITION("invalid-transition", 409, "Status change not allowed"),
     REQUEST_IN_PROGRESS("request-in-progress", 409, "Request with this idempotency key is in progress"),
-    IDEMPOTENCY_KEY_REUSED("idempotency-key-reused", 422, "Idempotency key reused with a different request");
+    IDEMPOTENCY_KEY_REUSED("idempotency-key-reused", 422, "Idempotency key reused with a different request"),
+
+    // Jobs and migrations (spec 002)
+    JOB_IN_PROGRESS("job-in-progress", 409, "Another job is running for this tenant"),
+    INVALID_JOB_STATE("invalid-job-state", 409, "Job status does not allow this action"),
+    TENANTS_BEHIND("tenants-behind", 409, "Tenants are more than one version behind"),
+    WAVE_IN_PROGRESS("wave-in-progress", 409, "A migration wave is already in progress"),
+    INVALID_WAVE_STATE("invalid-wave-state", 409, "Wave status does not allow this action");
 
     private static final String BASE = "/problems/";
 

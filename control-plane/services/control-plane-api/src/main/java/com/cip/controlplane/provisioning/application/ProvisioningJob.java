@@ -80,6 +80,14 @@ public class ProvisioningJob implements JobDefinition {
         }
     }
 
+    /** A retried job resumes after {@code validate}, so the tenant goes {@code FAILED → PROVISIONING} here (D8). */
+    @Override
+    public void onRetry(JobContext context) {
+        if ("FAILED".equals(tenants.directoryEntry(context.tenantId()).status())) {
+            tenants.markProvisioning(context.tenantId());
+        }
+    }
+
     @Override
     public List<String> redactions(JobContext context) {
         DirectoryEntry t = tenants.directoryEntry(context.tenantId());
