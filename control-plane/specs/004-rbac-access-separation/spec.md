@@ -47,4 +47,4 @@ Custom roles, fine-grained permissions per record, support impersonation, delega
 
 ## Open questions
 
-- Does Platform support need time-boxed, customer-approved access to tenant data in v1 for troubleshooting, or is that safe to defer?
+- Resolved 19 Dec 2026 (OPEN-QUESTIONS 11): deferred. No Platform support access to tenant data in v1.

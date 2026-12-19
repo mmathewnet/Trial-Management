@@ -61,5 +61,5 @@ Automatic rollback of tenant migrations (we fix forward), migrations of the data
 
 ## Open questions
 
-- Maximum acceptable lock time for a migration on a large tenant table: is a maintenance window per tenant needed?
+- Resolved 19 Dec 2026 (OPEN-QUESTIONS 7): no per-tenant maintenance window. Migrations must run online, without long locks on tenant tables; the plan for spec 002 proposes the lock-time limit and how long changes are split up.
 - Should a `MIGRATION_FAILED` tenant stay available to users on the old version, or be put in read-only mode?
