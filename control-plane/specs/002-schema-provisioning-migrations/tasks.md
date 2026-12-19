@@ -83,6 +83,10 @@ Tasks run in order. Each one is a single pull request named `002-Tnn: <title>`. 
 
 Every test of the test spec is assigned to a task. TS-002-24, TS-002-27 and TS-002-36 are split across the tasks that add the behaviour they check.
 
+## Progress (19 Dec 2026)
+
+All tasks T01–T10 are implemented, each on its own branch `002-Tnn-…`. The full build (`./gradlew build`) passes, including the log scan for emails, tokens and tenant schema names. Performance tests (`./gradlew :services:control-plane-api:performanceTest`): TS-002-60 passes (first local run: p95 1.1 s from create to `ACTIVE`, limit 2 minutes); **TS-002-61 (100-tenant wave) has not yet completed on the development machine**: the run was stopped for low system memory, so it must be run on a machine with more memory or in CI. The realm and invite parts of AC-002-1 wait for spec 003 (plan D1). Nothing is merged or pushed yet.
+
 ## Not in these tasks
 
 - Keycloak realm, first admin and invite in step 6 and step 8 (spec 003, plan D1); spec 003 also back-fills realms for tenants provisioned before it.
