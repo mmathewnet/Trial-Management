@@ -126,6 +126,10 @@ Tasks run in order. Each one is a single pull request named `001-Tnn: <title>`. 
 
 All 46 tests in the test spec are assigned to a task (TS-001-20 was removed with T13). Only TS-001-37 appears twice: T06 tests it on a temporary endpoint, and T11 moves it to the real one.
 
+## Progress (19 Dec 2026)
+
+All tasks are implemented, each on its own branch `001-Tnn-…` with one commit; T13 was removed. The full build (`./gradlew build`) passes with 373 tests, plus the TS-001-38 log scan. `./gradlew :services:control-plane-api:performanceTest` runs TS-001-60 (first local run: p95 26 ms over 200 creates). Every acceptance criterion AC-001-1 … 7 has its passing acceptance test. Nothing is merged or pushed yet.
+
 ## Not in these tasks
 
 - **CI pipeline:** the test spec's CI gates need a CI system. No git remote or CI is set up yet; pick one (for example GitHub Actions) and it becomes task T18.

@@ -48,13 +48,21 @@ val scanTestLogs = tasks.register("scanTestLogs") {
 
 tasks.named("check") { dependsOn(scanTestLogs) }
 
-tasks.test {
+// Settings every test task needs.
+tasks.withType<Test>().configureEach {
     // The test database is bootstrapped by the same script as production (ADR-013, task T02).
     val bootstrapDir = rootProject.layout.projectDirectory.dir("local/db")
     inputs.dir(bootstrapDir).withPropertyName("bootstrapDir")
     systemProperty("ctms.bootstrapDir", bootstrapDir.asFile.absolutePath)
     // Keep few Spring test contexts alive at once: each holds a web server and a connection pool.
     systemProperty("spring.test.context.cache.maxSize", "3")
+}
+
+tasks.test {
+    useJUnitPlatform {
+        // Timing tests run on their own (task performanceTest, TS-001-60).
+        excludeTags("performance")
+    }
     // TS-001-62: the committed OpenAPI document; -PopenapiUpdate rewrites it from the code.
     systemProperty("ctms.openapiFile", layout.projectDirectory.file("openapi.yaml").asFile.absolutePath)
     systemProperty("ctms.openapiUpdate", project.hasProperty("openapiUpdate").toString())
@@ -62,6 +70,16 @@ tasks.test {
         outputs.upToDateWhen { false }
     }
     finalizedBy(scanTestLogs)
+}
+
+// TS-001-60 (AC-001-1 latency). Not part of build or check: ./gradlew performanceTest
+tasks.register<Test>("performanceTest") {
+    description = "Runs the latency tests tagged 'performance'."
+    group = "verification"
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    useJUnitPlatform { includeTags("performance") }
+    outputs.upToDateWhen { false }
 }
 
 
