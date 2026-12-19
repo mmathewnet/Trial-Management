@@ -1,0 +1,6 @@
+# Keep line endings stable whatever each machine's git settings are.
+* text=auto
+gradlew text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+*.jar binary
