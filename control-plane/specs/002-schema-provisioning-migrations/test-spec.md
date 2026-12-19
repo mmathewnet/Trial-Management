@@ -111,7 +111,7 @@ As spec 001: test ids `TS-002-nn` in `@DisplayName`; acceptance tests tagged `ac
 | TS-002-31 | Under tenant A's role, a fully qualified query on tenant B's schema is refused (prepares spec 009 FR-009-11) |
 | TS-002-32 | `cp_provisioner` cannot read or write any `control` table |
 | TS-002-33 | No grant on tenant schemas or tables to `PUBLIC`; `cp_app` has no privilege on any tenant schema (extends TS-001-44 to provisioned tenants) |
-| TS-002-34 | A tenant record whose `schema_name` was altered to an invalid identifier (superuser, bypassing checks) fails step `validate`; no SQL is run with it |
+| TS-002-34 | Invalid or mismatched schema and role names fail step `validate` before any SQL. Unit level (changed in T05): the database constraints of spec 001 (derived-name CHECK) make an invalid stored name unreachable even for a superuser update |
 | TS-002-35 | Permission matrix for the 002 endpoints: Platform admin all; Platform support `GET` only (retry, wave start, pause, resume → 403); machine clients and tenant-realm tokens → 403 |
 | TS-002-36 | Job and migration responses never contain a schema or role name |
 

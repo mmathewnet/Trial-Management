@@ -32,6 +32,10 @@ class ArchitectureTest {
     static final ArchRule TS_002_50_only_provisioning_runs_ddl = ArchitectureRules.ONLY_PROVISIONING_INFRASTRUCTURE_RUNS_DDL;
 
     @ArchTest
+    static final ArchRule TS_002_51_jobs_change_tenants_through_application =
+        ArchitectureRules.JOBS_CHANGE_TENANTS_THROUGH_APPLICATION;
+
+    @ArchTest
     static final ArchRule TS_002_52_step_handlers_in_owning_modules = ArchitectureRules.STEP_HANDLERS_IN_OWNING_MODULES;
 
     @ArchTest

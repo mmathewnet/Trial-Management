@@ -40,6 +40,26 @@ public final class TestDb {
         }
     }
 
+    /** Drops every provisioned tenant schema and tenant role (names {@code tenant_*}, {@code tenant_*_rw}). */
+    public static void dropTenantSchemasAndRoles() {
+        execute("""
+                DO $$ DECLARE r record; BEGIN
+                  FOR r IN SELECT nspname FROM pg_namespace WHERE nspname LIKE 'tenant\\_%' LOOP
+                    EXECUTE format('DROP SCHEMA %I CASCADE', r.nspname);
+                  END LOOP;
+                  FOR r IN SELECT rolname FROM pg_roles WHERE rolname LIKE 'tenant\\_%\\_rw' LOOP
+                    EXECUTE format('DROP OWNED BY %I', r.rolname);
+                    EXECUTE format('DROP ROLE %I', r.rolname);
+                  END LOOP;
+                END $$""");
+    }
+
+    /** One value from the first row. */
+    public static Object value(String sql) {
+        List<Map<String, Object>> rows = rows(sql);
+        return rows.isEmpty() ? null : rows.get(0).values().iterator().next();
+    }
+
     public static void execute(String sql) {
         try (Connection c = PostgresTestDatabase.connectAsSuperuser(); Statement s = c.createStatement()) {
             s.execute(sql);

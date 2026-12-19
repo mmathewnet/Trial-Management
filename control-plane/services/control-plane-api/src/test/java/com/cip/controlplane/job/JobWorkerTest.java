@@ -64,7 +64,9 @@ class JobWorkerTest extends PostgresIntegrationTest {
 
         awaitStatus(job, "SUCCEEDED");
         assertThat(stepStatuses(job)).containsExactly("s1:SUCCEEDED:1", "s2:SUCCEEDED:1", "s3:SUCCEEDED:1");
-        assertThat(steps.calls("s1").get(0)).isBefore(steps.calls("s2").get(0));
+        // Clock resolution on some systems can give two calls the same instant; order is what matters.
+        assertThat(steps.calls("s1").get(0)).isBeforeOrEqualTo(steps.calls("s2").get(0));
+        assertThat(steps.calls("s2").get(0)).isBeforeOrEqualTo(steps.calls("s3").get(0));
     }
 
     @Test

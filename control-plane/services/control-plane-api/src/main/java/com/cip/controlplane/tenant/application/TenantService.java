@@ -150,6 +150,15 @@ public class TenantService {
                 s.realmName());
     }
 
+    /** The directory entry of a tenant by id, including infrastructure names, for provisioning (spec 002). */
+    @Transactional(readOnly = true)
+    public DirectoryEntry directoryEntry(UUID id) {
+        Tenant tenant = tenants.findById(id).orElseThrow(ResourceNotFoundException::new);
+        Slug s = tenant.slug();
+        return new DirectoryEntry(tenant.id(), s.value(), tenant.status().name(), s.schemaName(), s.dbRole(),
+                s.realmName());
+    }
+
     /** {@code ACTIVE → SUSPENDED}: the tenant becomes read-only in the data plane (FR-001-5). */
     public TenantDetails suspend(UUID id, String reason) {
         return changeStatus(id, TenantStatus.ACTIVE, TenantStatus.SUSPENDED, reason, "tenant.suspend");

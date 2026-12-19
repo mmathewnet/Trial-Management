@@ -98,6 +98,13 @@ public final class ArchitectureRules {
         .allowEmptyShould(true)
         .as("TS-002-52 step handlers live in provisioning or migration");
 
+    /** TS-002-51: provisioning and migration change a tenant only through tenant.application. */
+    public static final ArchRule JOBS_CHANGE_TENANTS_THROUGH_APPLICATION = noClasses()
+        .that().resideInAnyPackage(BASE + "provisioning..", BASE + "migration..")
+        .should().dependOnClassesThat().resideInAnyPackage(BASE + "tenant.domain..", BASE + "tenant.infrastructure..",
+            BASE + "tenant.api..")
+        .as("TS-002-51 provisioning and migration use the tenant module only through tenant.application");
+
     private static ArchRule onlyApplicationPackageIsPublic(String module) {
         String root = BASE + module;
         return noClasses()
