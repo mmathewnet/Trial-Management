@@ -173,6 +173,21 @@ public final class KeycloakTestServer {
                 "username", IDENTITY_USER, "password", IDENTITY_SECRET));
     }
 
+    /** Admin API GET as Keycloak's administrator, for checks in tests. */
+    public static JsonNode adminRead(String path) {
+        return adminGet(path);
+    }
+
+    /** Admin API PUT as Keycloak's administrator, for changing a realm by hand in tests. */
+    public static void adminWrite(String path, Object body) {
+        admin("PUT", path, body);
+    }
+
+    /** Admin API DELETE as Keycloak's administrator. */
+    public static void adminDelete(String path) {
+        admin("DELETE", path, Map.of());
+    }
+
     /** Deletes a realm as Keycloak's administrator; no error if it does not exist. */
     public static void deleteRealm(String realm) {
         try {

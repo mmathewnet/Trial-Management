@@ -105,6 +105,12 @@ public final class ArchitectureRules {
             BASE + "tenant.api..")
         .as("TS-002-51 provisioning and migration use the tenant module only through tenant.application");
 
+    /** TS-003-50: only identity.infrastructure calls the Keycloak Admin API. */
+    public static final ArchRule ONLY_IDENTITY_INFRASTRUCTURE_ADMINISTERS_KEYCLOAK = noClasses()
+        .that().resideOutsideOfPackage(BASE + "identity.infrastructure..")
+        .should().dependOnClassesThat().haveFullyQualifiedName(BASE + "identity.infrastructure.KeycloakAdminClient")
+        .as("TS-003-50 only identity.infrastructure uses KeycloakAdminClient");
+
     private static ArchRule onlyApplicationPackageIsPublic(String module) {
         String root = BASE + module;
         return noClasses()

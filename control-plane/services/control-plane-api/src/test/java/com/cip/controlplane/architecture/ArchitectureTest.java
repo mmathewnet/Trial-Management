@@ -39,6 +39,10 @@ class ArchitectureTest {
     static final ArchRule TS_002_52_step_handlers_in_owning_modules = ArchitectureRules.STEP_HANDLERS_IN_OWNING_MODULES;
 
     @ArchTest
+    static final ArchRule TS_003_50_only_identity_administers_keycloak =
+        ArchitectureRules.ONLY_IDENTITY_INFRASTRUCTURE_ADMINISTERS_KEYCLOAK;
+
+    @ArchTest
     static final ArchRule TS_001_54_only_domain_writes_status = ArchitectureRules.ONLY_DOMAIN_WRITES_STATUS;
 
     @ArchTest

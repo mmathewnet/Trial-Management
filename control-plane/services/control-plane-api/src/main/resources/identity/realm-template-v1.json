@@ -1,0 +1,40 @@
+{
+  "_comment": "Tenant realm template v1 (spec 003, plan D3). Values in ${...} are set per tenant; see RealmTemplate.",
+  "realm": {
+    "enabled": true,
+    "sslRequired": "external",
+    "registrationAllowed": false,
+    "resetPasswordAllowed": true,
+    "rememberMe": false,
+    "loginWithEmailAllowed": true,
+    "duplicateEmailsAllowed": false,
+    "verifyEmail": false,
+    "bruteForceProtected": true,
+    "permanentLockout": false,
+    "failureFactor": 10,
+    "maxFailureWaitSeconds": 900,
+    "passwordPolicy": "length(12) and notUsername and notEmail",
+    "accessTokenLifespan": 300,
+    "ssoSessionIdleTimeout": 1800,
+    "ssoSessionMaxLifespan": 36000,
+    "otpPolicyType": "totp",
+    "otpPolicyAlgorithm": "HmacSHA1",
+    "otpPolicyDigits": 6,
+    "otpPolicyPeriod": 30
+  },
+  "role": "tenant-admin",
+  "clientScope": {
+    "name": "tenant",
+    "description": "Tenant claims: tenant_id, tenant_slug, roles (spec 003 FR-003-3)"
+  },
+  "client": {
+    "clientId": "data-plane-web",
+    "name": "CTMS",
+    "publicClient": true,
+    "standardFlowEnabled": true,
+    "implicitFlowEnabled": false,
+    "directAccessGrantsEnabled": false,
+    "serviceAccountsEnabled": false,
+    "frontchannelLogout": true
+  }
+}
