@@ -15,7 +15,7 @@ public final class PermissionMap {
     static final Map<String, Set<Permission>> ROLES = Map.of(
             "platform-admin", EnumSet.of(Permission.TENANT_CREATE, Permission.TENANT_READ,
                     Permission.TENANT_SUSPEND, Permission.TENANT_REACTIVATE, Permission.JOB_READ, Permission.JOB_RETRY,
-                    Permission.MIGRATION_READ, Permission.MIGRATION_WRITE),
+                    Permission.MIGRATION_READ, Permission.MIGRATION_WRITE, Permission.IDENTITY_MANAGE),
             "platform-support", EnumSet.of(Permission.TENANT_READ, Permission.JOB_READ, Permission.MIGRATION_READ));
 
     /** Client scopes of the machine clients {@code crm-writer}, {@code crm-reader} and {@code dp-service}. */

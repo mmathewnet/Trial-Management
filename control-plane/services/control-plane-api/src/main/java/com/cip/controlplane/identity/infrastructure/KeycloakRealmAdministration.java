@@ -72,6 +72,11 @@ class KeycloakRealmAdministration implements RealmAdministration {
     }
 
     @Override
+    public boolean userExists(String realm, String userId) {
+        return keycloak.get(users(realm) + "/" + KeycloakAdminClient.seg(userId)).isPresent();
+    }
+
+    @Override
     public boolean hasPassword(String realm, String userId) {
         for (JsonNode credential : keycloak.get(users(realm) + "/" + userId + "/credentials").orElseThrow()) {
             if ("password".equals(credential.path("type").asString())) {

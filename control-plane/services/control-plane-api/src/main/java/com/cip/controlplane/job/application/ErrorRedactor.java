@@ -9,7 +9,7 @@ import java.util.List;
 /**
  * Errors safe to store and show to operators (plan 002 D13): exception type, SQLSTATE and the first line of the
  * root message, at most 2,000 characters, with the tenant's infrastructure names replaced by placeholders. Schema
- * and role names must not appear in API responses or logs (ADR-009 §4.1).
+ * and role names must not appear in API responses or logs (ADR-009 §4.1); nor realm names (plan 001 section 9).
  */
 public final class ErrorRedactor {
 
@@ -54,6 +54,9 @@ public final class ErrorRedactor {
     }
 
     private static String placeholder(String name) {
+        if (name.startsWith("t-")) {
+            return "<realm>";
+        }
         return name.endsWith("_rw") ? "<role>" : "<schema>";
     }
 }

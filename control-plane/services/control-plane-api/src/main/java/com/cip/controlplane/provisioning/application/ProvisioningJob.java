@@ -96,7 +96,7 @@ public class ProvisioningJob implements JobDefinition {
     @Override
     public List<String> redactions(JobContext context) {
         DirectoryEntry t = tenants.directoryEntry(context.tenantId());
-        return List.of(t.schemaName(), t.dbRole());
+        return List.of(t.schemaName(), t.dbRole(), t.realmName());
     }
 
     /** Step 1: the tenant may be provisioned, its names are valid, and it is {@code PROVISIONING}. */

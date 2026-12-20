@@ -19,6 +19,8 @@ public interface RealmAdministration {
 
     void grantTenantAdmin(String realm, String userId);
 
+    boolean userExists(String realm, String userId);
+
     /** Whether the user has set a password (the invite was used). */
     boolean hasPassword(String realm, String userId);
 
