@@ -55,6 +55,9 @@ dev_user() {
     fi
     kcadm set-password -r platform --username "$username" --new-password "$password" >/dev/null
     kcadm add-roles -r platform --uusername "$username" --rolename "$role" >/dev/null
+    # Local only: no TOTP set-up, so the password grant works (real operators must set up TOTP, spec 003 D9).
+    user_id=$(kcadm get users -r platform -q username="$username" -q exact=true --fields id --format csv --noquotes)
+    kcadm update "users/$user_id" -r platform -s 'requiredActions=[]' >/dev/null
     echo "user $username: role $role, password from .env"
 }
 

@@ -36,9 +36,13 @@ The script is safe to run again. It only runs on its own when the data volume is
 - realm roles `platform-admin` (Platform admin) and `platform-support` (Platform support)
 - client scopes `basic` (puts `sub` in tokens) and `roles` (puts realm roles in `realm_access.roles`), defined here because a realm file with its own scopes gets none of Keycloak's built-in ones
 - client scopes `tenants:write`, `tenants:read` and `directory:read`
-- service-account clients `crm-writer`, `crm-reader` and `dp-service`
+- service-account clients `crm-writer`, `crm-reader` and `dp-service`, none allowing the password grant
+- operators' one-time codes (spec 003 D9): every new user must set up TOTP (an authenticator app) at first sign-in, and the browser flow `browser-otp` always asks for the code after the password
+- client-secret rotation (spec 003 D10): every confidential client's secret expires after 90 days; a regenerated secret leaves the old one valid for 14 days
 
-The file has no users and no client secrets. Keycloak generates the secrets on import; read them in the admin console under *Clients → Credentials*. Create operator users by hand in the admin console. The test realm with fixed users comes in task T07.
+The file has no users and no client secrets. Keycloak generates the secrets on import; read them in the admin console under *Clients → Credentials*. Create operator users by hand in the admin console; they set up TOTP at their first sign-in. Tests add their own users and a password-login client through the admin API.
+
+Keycloak imports this file only when realm `platform` does not exist yet. After a change to the file, an existing local Keycloak keeps the old realm: delete realm `platform` in the admin console and restart Keycloak (`docker compose -f local/docker-compose.yml --env-file .env restart keycloak`), then run the scripts below again.
 
 ## Signing in as an operator (local only)
 

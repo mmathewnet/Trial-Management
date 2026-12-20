@@ -52,6 +52,8 @@ public final class KeycloakTestServer {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    /** A hung Keycloak call fails the test instead of blocking the build. */
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(60);
     private static final String ADMIN_PASSWORD = randomSecret();
     private static final String IDENTITY_SECRET = randomSecret();
 
@@ -130,8 +132,7 @@ public final class KeycloakTestServer {
     // ----- set-up -----
 
     private static GenericContainer<?> start() {
-        Path realmFile = Path.of(System.getProperty("ctms.keycloakRealm", "../../local/keycloak/platform-realm.json"))
-                .toAbsolutePath().normalize();
+        Path realmFile = realmFile();
         if (!Files.isRegularFile(realmFile)) {
             throw new IllegalStateException("Realm file not found: " + realmFile);
         }
@@ -202,6 +203,17 @@ public final class KeycloakTestServer {
         }
         return token(realm, Map.of("grant_type", "password", "client_id", TEST_CLIENT, "username", email,
                 "password", password, "scope", "openid"));
+    }
+
+    /** The {@code platform} realm file the container imported (the one deployed, {@code local/keycloak}). */
+    public static Path realmFile() {
+        return Path.of(System.getProperty("ctms.keycloakRealm", "../../local/keycloak/platform-realm.json"))
+                .toAbsolutePath().normalize();
+    }
+
+    /** Admin API POST as Keycloak's administrator. */
+    public static void adminCreate(String path, Object body) {
+        admin("POST", path, body);
     }
 
     /** Admin API GET as Keycloak's administrator, for checks in tests. */
@@ -289,6 +301,9 @@ public final class KeycloakTestServer {
         String userId = adminGet("/admin/realms/" + realm + "/users?exact=true&username=" + username).get(0).get("id").asString();
         JsonNode roleRep = adminGet("/admin/realms/" + realm + "/roles/" + role);
         admin("POST", "/admin/realms/" + realm + "/users/" + userId + "/role-mappings/realm", List.of(roleRep));
+        // Test users sign in with a password grant: no required actions, not even the operators' CONFIGURE_TOTP
+        // (spec 003 D9), which Keycloak adds to every new platform user.
+        admin("PUT", "/admin/realms/" + realm + "/users/" + userId, Map.of("requiredActions", List.of()));
         USER_PASSWORDS.put(realm + "/" + username, password);
     }
 
@@ -324,7 +339,7 @@ public final class KeycloakTestServer {
                 .map(e -> URLEncoder.encode(e.getKey(), StandardCharsets.UTF_8) + "="
                         + URLEncoder.encode(e.getValue(), StandardCharsets.UTF_8))
                 .collect(Collectors.joining("&"));
-        HttpRequest request = HttpRequest.newBuilder(URI.create(issuer(realm) + "/protocol/openid-connect/token"))
+        HttpRequest request = HttpRequest.newBuilder(URI.create(issuer(realm) + "/protocol/openid-connect/token")).timeout(REQUEST_TIMEOUT)
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build();
@@ -339,7 +354,7 @@ public final class KeycloakTestServer {
     }
 
     private static void admin(String method, String path, Object body) {
-        HttpRequest request = HttpRequest.newBuilder(URI.create(url() + path))
+        HttpRequest request = HttpRequest.newBuilder(URI.create(url() + path)).timeout(REQUEST_TIMEOUT)
                 .header("Authorization", "Bearer " + masterAdminToken())
                 .header("Content-Type", "application/json")
                 .method(method, HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body)))
@@ -348,7 +363,7 @@ public final class KeycloakTestServer {
     }
 
     private static JsonNode adminGet(String path) {
-        HttpRequest request = HttpRequest.newBuilder(URI.create(url() + path))
+        HttpRequest request = HttpRequest.newBuilder(URI.create(url() + path)).timeout(REQUEST_TIMEOUT)
                 .header("Authorization", "Bearer " + masterAdminToken())
                 .GET()
                 .build();
