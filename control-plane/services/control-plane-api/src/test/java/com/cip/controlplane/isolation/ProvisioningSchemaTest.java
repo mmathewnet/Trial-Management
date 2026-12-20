@@ -135,6 +135,29 @@ class ProvisioningSchemaTest extends PostgresIntegrationTest {
         }
     }
 
+    @Test
+    @DisplayName("003-T02 cp_app can insert, read and update tenant_identity but not delete; others cannot read it")
+    void tenantIdentityRights() {
+        assertThatCode(() -> {
+            executeAs("cp_app", "INSERT INTO control.tenant_identity (tenant_id, realm_template_version, created_at, updated_at) "
+                    + "VALUES ('" + tenant + "', 1, now(), now())");
+            executeAs("cp_app", "UPDATE control.tenant_identity SET invite_sent_at = now()");
+            executeAs("cp_app", "SELECT * FROM control.tenant_identity");
+        }).doesNotThrowAnyException();
+        assertSqlState(INSUFFICIENT_PRIVILEGE, () -> executeAs("cp_app", "DELETE FROM control.tenant_identity"));
+        assertSqlState(INSUFFICIENT_PRIVILEGE, () -> executeAs("dp_app", "SELECT 1 FROM control.tenant_identity"));
+        assertSqlState(INSUFFICIENT_PRIVILEGE, () -> executeAs("cp_provisioner", "SELECT 1 FROM control.tenant_identity"));
+    }
+
+    @Test
+    @DisplayName("003-T02 a template version below 1 and an unknown tenant are refused")
+    void tenantIdentityConstraints() {
+        assertSqlState("23514", () -> executeAs("cp_app", "INSERT INTO control.tenant_identity (tenant_id, realm_template_version, "
+                + "created_at, updated_at) VALUES ('" + tenant + "', 0, now(), now())"));
+        assertSqlState("23503", () -> executeAs("cp_app", "INSERT INTO control.tenant_identity (tenant_id, realm_template_version, "
+                + "created_at, updated_at) VALUES ('" + UUID.randomUUID() + "', 1, now(), now())"));
+    }
+
     // ----- helpers -----
 
     private UUID insertJobAsCpApp(String status) throws SQLException {

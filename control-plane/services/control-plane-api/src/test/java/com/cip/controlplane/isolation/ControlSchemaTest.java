@@ -63,6 +63,7 @@ class ControlSchemaTest extends PostgresIntegrationTest {
                 "migration_wave_tenants:cp_migrator",
                 "migration_waves:cp_migrator",
                 "provisioning_job_steps:cp_migrator",
+                "tenant_identity:cp_migrator",
                 "tenant_schema_versions:cp_migrator",
                 "tenant_status_history:cp_migrator",
                 "tenants:cp_migrator");
