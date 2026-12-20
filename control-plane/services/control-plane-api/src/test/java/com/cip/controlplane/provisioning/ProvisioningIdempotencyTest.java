@@ -17,7 +17,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import com.cip.controlplane.job.application.JobContext;
 import com.cip.controlplane.job.application.StepHandler;
 import com.cip.controlplane.provisioning.application.ProvisioningJob;
-import com.cip.controlplane.support.PostgresIntegrationTest;
+import com.cip.controlplane.support.KeycloakIntegrationTest;
+import com.cip.controlplane.support.KeycloakTestServer;
 import com.cip.controlplane.support.PostgresTestDatabase;
 import com.cip.controlplane.support.TenantSchemaSnapshot;
 import com.cip.controlplane.support.TestDb;
@@ -32,7 +33,7 @@ import com.cip.controlplane.tenant.application.TenantService;
  */
 @Tag("acceptance")
 @SpringBootTest(properties = "cp.provisioning.changelog=db/changelog/tenant-test/db.changelog-tenant.yaml")
-class ProvisioningIdempotencyTest extends PostgresIntegrationTest {
+class ProvisioningIdempotencyTest extends KeycloakIntegrationTest {
 
     @Autowired
     private ProvisioningJob job;
@@ -44,11 +45,13 @@ class ProvisioningIdempotencyTest extends PostgresIntegrationTest {
     void clean() throws SQLException {
         PostgresTestDatabase.truncateControlTables();
         TestDb.dropTenantSchemasAndRoles();
+        KeycloakTestServer.deleteTenantRealms();
     }
 
     @AfterEach
     void dropTenants() {
         TestDb.dropTenantSchemasAndRoles();
+        KeycloakTestServer.deleteTenantRealms();
     }
 
     @Test

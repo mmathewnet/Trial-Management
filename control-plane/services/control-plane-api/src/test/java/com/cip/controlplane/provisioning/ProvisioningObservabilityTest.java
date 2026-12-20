@@ -19,7 +19,8 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 
 import com.cip.controlplane.migration.application.MigrationMetrics;
-import com.cip.controlplane.support.PostgresIntegrationTest;
+import com.cip.controlplane.support.KeycloakIntegrationTest;
+import com.cip.controlplane.support.KeycloakTestServer;
 import com.cip.controlplane.support.PostgresTestDatabase;
 import com.cip.controlplane.support.TestDb;
 import com.cip.controlplane.tenant.application.CreateTenantCommand;
@@ -39,7 +40,7 @@ import io.opentelemetry.sdk.trace.data.SpanData;
 // Closed after the class: its job worker / orchestrator must not keep running during other tests.
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @SpringBootTest(properties = "cp.jobs.worker-enabled=true")
-class ProvisioningObservabilityTest extends PostgresIntegrationTest {
+class ProvisioningObservabilityTest extends KeycloakIntegrationTest {
 
     @TestConfiguration
     static class SpanCapture {
@@ -68,12 +69,14 @@ class ProvisioningObservabilityTest extends PostgresIntegrationTest {
     void clean() throws SQLException {
         PostgresTestDatabase.truncateControlTables();
         TestDb.dropTenantSchemasAndRoles();
+        KeycloakTestServer.deleteTenantRealms();
         spans.reset();
     }
 
     @AfterEach
     void dropTenants() {
         TestDb.dropTenantSchemasAndRoles();
+        KeycloakTestServer.deleteTenantRealms();
     }
 
     @Test
@@ -128,7 +131,8 @@ class ProvisioningObservabilityTest extends PostgresIntegrationTest {
     private UUID provision(String slug) {
         UUID id = tenantService.create(new CreateTenantCommand(slug, "Observed", "growth", "o@example.test")).tenantId();
         Instant deadline = Instant.now().plusSeconds(60);
-        while (!"ACTIVE".equals(TestDb.value("SELECT status FROM control.tenants WHERE id = '" + id + "'"))) {
+        // The job (and its span) ends after the tenant is ACTIVE: the invite is sent last.
+        while (!"SUCCEEDED".equals(TestDb.value("SELECT status FROM control.jobs WHERE tenant_id = '" + id + "'"))) {
             if (Instant.now().isAfter(deadline)) {
                 throw new AssertionError("tenant not ACTIVE");
             }

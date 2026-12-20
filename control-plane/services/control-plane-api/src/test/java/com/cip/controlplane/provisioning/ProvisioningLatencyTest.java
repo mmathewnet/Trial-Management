@@ -22,7 +22,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.annotation.DirtiesContext;
 
-import com.cip.controlplane.support.PostgresIntegrationTest;
+import com.cip.controlplane.support.KeycloakIntegrationTest;
+import com.cip.controlplane.support.KeycloakTestServer;
 import com.cip.controlplane.support.PostgresTestDatabase;
 import com.cip.controlplane.support.TestDb;
 import com.cip.controlplane.tenant.application.CreateTenantCommand;
@@ -37,7 +38,7 @@ import com.cip.controlplane.tenant.application.TenantService;
 @Tag("performance")
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @SpringBootTest(properties = "cp.jobs.worker-enabled=true")
-class ProvisioningLatencyTest extends PostgresIntegrationTest {
+class ProvisioningLatencyTest extends KeycloakIntegrationTest {
 
     private static final Logger LOG = LoggerFactory.getLogger(ProvisioningLatencyTest.class);
     private static final int TENANTS = 10;
@@ -50,11 +51,13 @@ class ProvisioningLatencyTest extends PostgresIntegrationTest {
     void clean() throws SQLException {
         PostgresTestDatabase.truncateControlTables();
         TestDb.dropTenantSchemasAndRoles();
+        KeycloakTestServer.deleteTenantRealms();
     }
 
     @AfterEach
     void dropTenants() {
         TestDb.dropTenantSchemasAndRoles();
+        KeycloakTestServer.deleteTenantRealms();
     }
 
     @Test

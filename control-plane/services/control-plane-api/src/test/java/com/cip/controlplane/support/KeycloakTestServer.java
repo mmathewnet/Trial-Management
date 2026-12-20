@@ -173,6 +173,37 @@ public final class KeycloakTestServer {
                 "username", IDENTITY_USER, "password", IDENTITY_SECRET));
     }
 
+    /** Deletes every tenant realm ({@code t-*}), including fixture realms, which are then created again on demand. */
+    public static synchronized void deleteTenantRealms() {
+        for (JsonNode realm : adminGet("/admin/realms")) {
+            String name = realm.get("realm").asString();
+            if (name.startsWith("t-")) {
+                deleteRealm(name);
+                USER_PASSWORDS.keySet().removeIf(key -> key.startsWith(name + "/"));
+            }
+        }
+    }
+
+    /**
+     * Test-only: lets a provisioned tenant's first admin sign in with a password. Sets the password, clears required
+     * actions and adds a public client {@code cp-test} with direct grants and the {@code tenant} scope (the real client
+     * {@code data-plane-web} has direct grants off). Returns an access token.
+     */
+    public static String signInAsFirstAdmin(String realm, String email) {
+        String userId = adminGet("/admin/realms/" + realm + "/users?exact=true&email=" + email).get(0).get("id").asString();
+        String password = randomSecret();
+        admin("PUT", "/admin/realms/" + realm + "/users/" + userId + "/reset-password",
+                Map.of("type", "password", "value", password, "temporary", false));
+        admin("PUT", "/admin/realms/" + realm + "/users/" + userId,
+                Map.of("requiredActions", List.of(), "firstName", "First", "lastName", "Admin"));
+        if (adminGet("/admin/realms/" + realm + "/clients?clientId=" + TEST_CLIENT).isEmpty()) {
+            createClient(realm, Map.of("clientId", TEST_CLIENT, "publicClient", true, "directAccessGrantsEnabled", true,
+                    "standardFlowEnabled", false, "defaultClientScopes", List.of("basic", "tenant")));
+        }
+        return token(realm, Map.of("grant_type", "password", "client_id", TEST_CLIENT, "username", email,
+                "password", password, "scope", "openid"));
+    }
+
     /** Admin API GET as Keycloak's administrator, for checks in tests. */
     public static JsonNode adminRead(String path) {
         return adminGet(path);

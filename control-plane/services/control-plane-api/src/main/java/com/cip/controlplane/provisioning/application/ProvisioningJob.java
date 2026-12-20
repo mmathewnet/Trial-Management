@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import com.cip.controlplane.identity.application.TenantIdentityService;
 import com.cip.controlplane.job.application.JobContext;
 import com.cip.controlplane.job.application.JobDefinition;
 import com.cip.controlplane.job.application.JobType;
@@ -19,14 +20,12 @@ import com.cip.controlplane.tenant.application.TenantService;
 
 /**
  * The provisioning job (FR-002-1, plan 002 section 6): turns a {@code REQUESTED} tenant into an {@code ACTIVE} one
- * with its own schema, role, grants and the latest tenant version. Step 6 (identity) waits for spec 003 (plan 002
- * D1); step 7 is v2 (D2). Every step is idempotent (AC-002-3). The tenant's status changes only through
+ * with its own schema, role, grants, the latest tenant version, its Keycloak realm and an invited first admin
+ * (spec 003). Step 7 is v2 (plan 002 D2). Every step is idempotent (AC-002-3). The tenant's status changes only through
  * {@code tenant.application}, which locks the tenant and writes history and audit.
  */
 @Component
 public class ProvisioningJob implements JobDefinition {
-
-    public static final String IDENTITY_SKIPPED = "identity not configured (spec 003)";
 
     private static final Logger LOG = LoggerFactory.getLogger(ProvisioningJob.class);
     private static final Set<String> PROVISIONABLE = Set.of("REQUESTED", "PROVISIONING", "FAILED");
@@ -35,12 +34,15 @@ public class ProvisioningJob implements JobDefinition {
     private final TenantDdl ddl;
     private final SchemaMigrator migrator;
     private final TenantSchemaVersions versions;
+    private final TenantIdentityService identity;
 
-    public ProvisioningJob(TenantService tenants, TenantDdl ddl, SchemaMigrator migrator, TenantSchemaVersions versions) {
+    public ProvisioningJob(TenantService tenants, TenantDdl ddl, SchemaMigrator migrator, TenantSchemaVersions versions,
+            TenantIdentityService identity) {
         this.tenants = tenants;
         this.ddl = ddl;
         this.migrator = migrator;
         this.versions = versions;
+        this.identity = identity;
     }
 
     @Override
@@ -68,7 +70,10 @@ public class ProvisioningJob implements JobDefinition {
                     ddl.protectChangelog(t.schemaName(), t.dbRole());
                     return StepResult.done();
                 }),
-                step("identity", ctx -> StepResult.skipped(IDENTITY_SKIPPED)),
+                step("identity", ctx -> {
+                    identity.ensureIdentity(ctx.tenantId());
+                    return StepResult.done();
+                }),
                 step("activate", this::activate));
     }
 
@@ -117,12 +122,13 @@ public class ProvisioningJob implements JobDefinition {
         return StepResult.done();
     }
 
-    /** Step 8: {@code ACTIVE}; already active (a resumed job) is fine. The invite comes with spec 003 (D1). */
+    /** Step 8: {@code ACTIVE} (already active on a resumed job), then the first admin's invite, once (spec 003 D5). */
     private StepResult activate(JobContext ctx) {
         DirectoryEntry t = target(ctx);
         if (!"ACTIVE".equals(t.status())) {
             tenants.markActive(t.tenantId());
         }
+        identity.sendInviteOnce(t.tenantId());
         LOG.info("Tenant {} provisioned", t.tenantId());
         return StepResult.done();
     }

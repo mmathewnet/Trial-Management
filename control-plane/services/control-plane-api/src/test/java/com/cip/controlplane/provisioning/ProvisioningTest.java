@@ -22,8 +22,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.annotation.DirtiesContext;
 
-import com.cip.controlplane.provisioning.application.ProvisioningJob;
-import com.cip.controlplane.support.PostgresIntegrationTest;
+import com.cip.controlplane.support.MailpitTestServer;
+import com.cip.controlplane.support.KeycloakIntegrationTest;
+import com.cip.controlplane.support.KeycloakTestServer;
 import com.cip.controlplane.support.PostgresTestDatabase;
 import com.cip.controlplane.support.TestDb;
 import com.cip.controlplane.tenant.application.CreateTenantCommand;
@@ -39,7 +40,7 @@ import com.cip.controlplane.tenant.application.TenantService;
 // Closed after the class: its job worker / orchestrator must not keep running during other tests.
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @SpringBootTest(properties = "cp.jobs.worker-enabled=true")
-class ProvisioningTest extends PostgresIntegrationTest {
+class ProvisioningTest extends KeycloakIntegrationTest {
 
     private static final String INSUFFICIENT_PRIVILEGE = "42501";
 
@@ -48,13 +49,16 @@ class ProvisioningTest extends PostgresIntegrationTest {
 
     @BeforeEach
     void clean() throws SQLException {
+        MailpitTestServer.deleteAll();
         PostgresTestDatabase.truncateControlTables();
         TestDb.dropTenantSchemasAndRoles();
+        KeycloakTestServer.deleteTenantRealms();
     }
 
     @AfterEach
     void dropTenants() {
         TestDb.dropTenantSchemasAndRoles();
+        KeycloakTestServer.deleteTenantRealms();
     }
 
     // ----- TS-002-01 -----
@@ -85,9 +89,10 @@ class ProvisioningTest extends PostgresIntegrationTest {
         assertThat(TestDb.rows("SELECT from_status, to_status FROM control.tenant_status_history WHERE tenant_id = '" + id
                 + "' ORDER BY id")).extracting(r -> r.get("from_status") + ">" + r.get("to_status"))
                 .containsExactly("null>REQUESTED", "REQUESTED>PROVISIONING", "PROVISIONING>ACTIVE");
-        // TS-002-16: identity waits for spec 003 (plan 002 D1).
-        assertThat(TestDb.rows("SELECT status, error FROM control.provisioning_job_steps WHERE step = 'identity'").get(0))
-                .containsEntry("status", "SKIPPED").containsEntry("error", ProvisioningJob.IDENTITY_SKIPPED);
+        // Spec 003 completes AC-002-1 (plan 002 D1): realm and invited first admin.
+        assertThat(TestDb.value("SELECT status FROM control.provisioning_job_steps WHERE step = 'identity'")).isEqualTo("SUCCEEDED");
+        assertThat(KeycloakTestServer.adminRead("/admin/realms/t-acme-labs").get("enabled").asBoolean()).isTrue();
+        assertThat(MailpitTestServer.messagesTo("acme-labs@example.test")).hasSize(1);
         assertThat(TestDb.rows("SELECT step FROM control.provisioning_job_steps ORDER BY position"))
                 .extracting(r -> r.get("step")).containsExactly("validate", "create-schema", "create-role",
                         "migrate-schema", "reference-data", "identity", "activate");
@@ -166,8 +171,10 @@ class ProvisioningTest extends PostgresIntegrationTest {
 
     private UUID provision(String slug) {
         UUID id = tenantService.create(new CreateTenantCommand(slug, "Tenant " + slug, "growth", slug + "@example.test")).tenantId();
-        await(() -> "ACTIVE".equals(TestDb.value("SELECT status FROM control.tenants WHERE id = '" + id + "'")),
-                "tenant " + slug + " ACTIVE");
+        // The job ends after the tenant is ACTIVE (the invite is sent last), so wait for both.
+        await(() -> "ACTIVE".equals(TestDb.value("SELECT status FROM control.tenants WHERE id = '" + id + "'"))
+                && "SUCCEEDED".equals(TestDb.value("SELECT status FROM control.jobs WHERE tenant_id = '" + id + "'")),
+                "tenant " + slug + " provisioned");
         return id;
     }
 

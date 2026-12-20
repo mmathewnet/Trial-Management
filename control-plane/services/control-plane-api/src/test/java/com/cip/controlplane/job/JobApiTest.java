@@ -108,6 +108,7 @@ class JobApiTest extends KeycloakIntegrationTest {
     void setUp() throws SQLException {
         PostgresTestDatabase.truncateControlTables();
         TestDb.dropTenantSchemasAndRoles();
+        KeycloakTestServer.deleteTenantRealms();
         faults.clear();
         api = new TestApi(port);
         admin = KeycloakTestServer.platformUserToken("pa-user");
@@ -118,6 +119,7 @@ class JobApiTest extends KeycloakIntegrationTest {
         faults.clear();
         api.close();
         TestDb.dropTenantSchemasAndRoles();
+        KeycloakTestServer.deleteTenantRealms();
     }
 
     // ----- TS-002-02 -----
@@ -136,8 +138,7 @@ class JobApiTest extends KeycloakIntegrationTest {
 
         Map<String, Map<String, Object>> before = steps(job);
         for (int i = 0; i < STEPS.size(); i++) {
-            String expected = i < failingIndex ? (STEPS.get(i).equals("identity") ? "SKIPPED" : "SUCCEEDED")
-                    : i == failingIndex ? "FAILED" : "PENDING";
+            String expected = i < failingIndex ? "SUCCEEDED" : i == failingIndex ? "FAILED" : "PENDING";
             assertThat(before.get(STEPS.get(i))).as(STEPS.get(i)).containsEntry("status", expected);
         }
         assertThat(TestDb.value("SELECT status FROM control.tenants WHERE id = '" + tenant + "'"))
@@ -296,7 +297,9 @@ class JobApiTest extends KeycloakIntegrationTest {
 
     private UUID provision(String slug) {
         UUID id = tenantService.create(new CreateTenantCommand(slug, "Tenant", "growth", slug + "@example.test")).tenantId();
-        await(() -> "ACTIVE".equals(TestDb.value("SELECT status FROM control.tenants WHERE id = '" + id + "'")), slug + " ACTIVE");
+        // The job ends after the tenant is ACTIVE (the invite is sent last), so wait for both.
+        await(() -> "ACTIVE".equals(TestDb.value("SELECT status FROM control.tenants WHERE id = '" + id + "'"))
+                && "SUCCEEDED".equals(jobStatus(jobOf(id))), slug + " provisioned");
         return id;
     }
 

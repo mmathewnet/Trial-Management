@@ -19,6 +19,7 @@ As specs 001 and 002: unit, integration and API tests with Spring Boot Test, rea
 - **Realm snapshot helper:** a realm read through the Admin API (settings, clients, client scopes and mappers, roles, users and their roles) for comparing runs.
 - Test classes delete the tenant realms they created (as Keycloak admin) and, as in spec 002, drop tenant schemas and roles.
 - Worker-enabled test classes close their Spring context after the class (spec 002 T09).
+- The invite is sent after the tenant becomes `ACTIVE`, so provisioning tests wait for the job's `SUCCEEDED`, not only for `ACTIVE` (T04). Tests that provision delete tenant realms and empty Mailpit before they start.
 
 ## 3. Naming and conventions
 
