@@ -4,6 +4,8 @@ java = "21"
 spring-boot = "4.2.1"
 archunit = "1.5.1"
 springdoc = "3.3.0"
+# Same version Spring Security brings into the service (not in the Spring Boot BOM).
+nimbus-jose-jwt = "10.9.1"
 
 [libraries]
 spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
@@ -22,6 +24,8 @@ junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher
 testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }
 jackson-databind = { module = "tools.jackson.core:jackson-databind" }
 slf4j-api = { module = "org.slf4j:slf4j-api" }
+# Token checks in libs/tenant-directory-client (spec 003 plan D8).
+nimbus-jose-jwt = { module = "com.nimbusds:nimbus-jose-jwt", version.ref = "nimbus-jose-jwt" }
 jakarta-servlet-api = { module = "jakarta.servlet:jakarta.servlet-api" }
 spring-web = { module = "org.springframework:spring-web" }
 snakeyaml = { module = "org.yaml:snakeyaml" }

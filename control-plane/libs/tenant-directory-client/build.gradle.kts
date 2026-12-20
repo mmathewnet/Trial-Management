@@ -8,6 +8,8 @@ dependencies {
     api(platform(libs.spring.boot.bom))
     implementation(libs.jackson.databind)
     implementation(libs.slf4j.api)
+    // Tenant token signatures (TenantTokenVerifier, spec 003 plan D8). Plain Java, no Spring.
+    implementation(libs.nimbus.jose.jwt)
     // Provided by the data-plane service's servlet container.
     compileOnly(libs.jakarta.servlet.api)
 

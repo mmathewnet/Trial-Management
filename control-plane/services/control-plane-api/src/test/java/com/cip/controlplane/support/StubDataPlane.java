@@ -13,6 +13,8 @@ import org.apache.tomcat.util.descriptor.web.FilterMap;
 import com.cip.controlplane.directory.client.ClientCredentialsTokens;
 import com.cip.controlplane.directory.client.TenantDirectory;
 import com.cip.controlplane.directory.client.TenantStatusFilter;
+import com.cip.controlplane.directory.client.TenantTokenFilter;
+import com.cip.controlplane.directory.client.TenantTokenVerifier;
 
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,8 +25,8 @@ import jakarta.servlet.http.HttpServletResponse;
  * knowledge of tenants is {@code libs/tenant-directory-client}, authenticated as client {@code dp-service}. It has
  * no database connection and no other credentials. Every request it lets through answers 200.
  *
- * <p>The tenant slug comes from header {@code X-Tenant-Slug} to keep the stub small; a real data-plane service
- * takes it from trusted information such as the verified token's issuer.
+ * <p>The tenant slug comes from header {@code X-Tenant-Slug}, standing in for the subdomain, to keep the stub small; a
+ * real data-plane service takes it from the host name.
  */
 public final class StubDataPlane implements AutoCloseable {
 
@@ -34,6 +36,14 @@ public final class StubDataPlane implements AutoCloseable {
     private final TenantDirectory directory;
 
     public StubDataPlane(URI controlPlaneUrl, java.time.Duration cacheTtl) {
+        this(controlPlaneUrl, cacheTtl, false);
+    }
+
+    /**
+     * @param verifyTokens also require a valid token of the request's tenant ({@code TenantTokenFilter}, spec 003
+     *                     AC-003-2), checked before the tenant status
+     */
+    public StubDataPlane(URI controlPlaneUrl, java.time.Duration cacheTtl, boolean verifyTokens) {
         ClientCredentialsTokens tokens = new ClientCredentialsTokens(
                 URI.create(KeycloakTestServer.issuer(KeycloakTestServer.PLATFORM) + "/protocol/openid-connect/token"),
                 "dp-service", KeycloakTestServer.clientSecret("dp-service"));
@@ -45,6 +55,17 @@ public final class StubDataPlane implements AutoCloseable {
             Context context = tomcat.addContext("", null);
             Tomcat.addServlet(context, "data", new OkServlet()).addMapping("/*");
 
+            if (verifyTokens) {
+                TenantTokenVerifier verifier = new TenantTokenVerifier(directory, URI.create(KeycloakTestServer.url()));
+                FilterDef tokenFilter = new FilterDef();
+                tokenFilter.setFilterName("tenantToken");
+                tokenFilter.setFilter(new TenantTokenFilter(verifier, request -> request.getHeader(SLUG_HEADER)));
+                context.addFilterDef(tokenFilter);
+                FilterMap tokenMapping = new FilterMap();
+                tokenMapping.setFilterName("tenantToken");
+                tokenMapping.addURLPattern("/*");
+                context.addFilterMap(tokenMapping);
+            }
             FilterDef filter = new FilterDef();
             filter.setFilterName("tenantStatus");
             filter.setFilter(new TenantStatusFilter(directory, request -> request.getHeader(SLUG_HEADER)));
