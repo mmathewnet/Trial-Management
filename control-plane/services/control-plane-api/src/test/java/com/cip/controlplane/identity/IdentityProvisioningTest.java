@@ -147,8 +147,11 @@ class IdentityProvisioningTest extends KeycloakIntegrationTest {
         // Let the worker finish (it sends the invite), then pretend the invite was never sent and break the mail server.
         await(() -> "SUCCEEDED".equals(jobStatus(id)), "job finished");
         TestDb.execute("UPDATE control.tenant_identity SET invite_sent_at = NULL WHERE tenant_id = '" + id + "'");
+        // A mail server that refuses connections at once; read back so the change is in place before the invite.
         KeycloakTestServer.adminWrite("/admin/realms/t-mail-labs", Map.of("smtpServer",
-                Map.of("host", "nowhere.invalid", "port", "25", "from", "no-reply@cip.test")));
+                Map.of("host", "127.0.0.1", "port", "1", "from", "no-reply@cip.test")));
+        await(() -> "1".equals(KeycloakTestServer.adminRead("/admin/realms/t-mail-labs").path("smtpServer").path("port").asString()),
+                "mail server changed");
         StepHandler activate = provisioning.steps().stream().filter(s -> s.name().equals("activate")).findFirst().orElseThrow();
 
         assertThatThrownBy(() -> activate.run(new JobContext(UUID.randomUUID(), "PROVISION", id, Map.of(), 1)))

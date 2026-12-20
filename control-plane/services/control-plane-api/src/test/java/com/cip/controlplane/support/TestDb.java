@@ -55,6 +55,22 @@ public final class TestDb {
     }
 
     /** One value from the first row. */
+    /**
+     * Inserts a tenant row with the given status (no schema, role or realm is created), so that the realm
+     * {@code t-<slug>} is trusted when the status is ACTIVE or SUSPENDED (spec 003 FR-003-4). An existing tenant with that
+     * slug keeps its row and gets the status. Returns its id.
+     */
+    public static java.util.UUID seedTenant(String slug, String status) {
+        java.util.UUID id = java.util.UUID.randomUUID();
+        String schema = "tenant_" + slug.replace('-', '_');
+        execute("INSERT INTO control.tenants (id, slug, display_name, plan_code, first_admin_email, status, schema_name, "
+                + "db_role, realm_name, subdomain, created_at, created_by, updated_at) VALUES ('" + id + "', '" + slug
+                + "', 'Seed', 'growth', 'seed@example.test', '" + status + "', '" + schema + "', '" + schema + "_rw', 't-"
+                + slug + "', '" + slug + "', now(), 'test', now()) ON CONFLICT (slug) DO NOTHING");
+        execute("UPDATE control.tenants SET status = '" + status + "' WHERE slug = '" + slug + "'");
+        return (java.util.UUID) value("SELECT id FROM control.tenants WHERE slug = '" + slug + "'");
+    }
+
     public static Object value(String sql) {
         List<Map<String, Object>> rows = rows(sql);
         return rows.isEmpty() ? null : rows.get(0).values().iterator().next();

@@ -32,6 +32,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 
 import com.cip.controlplane.support.KeycloakIntegrationTest;
 import com.cip.controlplane.support.KeycloakTestServer;
+import com.cip.controlplane.support.TestDb;
 import com.cip.controlplane.support.SecuredProbeController;
 import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -158,6 +159,7 @@ class AuthenticationTest extends KeycloakIntegrationTest {
     @Test
     @DisplayName("TS-001-32 a tenant-realm token, even a tenant admin's, gets 403 on the Platform API")
     void tenantRealmTokenForbidden() throws Exception {
+        TestDb.seedTenant("acme-labs", "ACTIVE");
         String token = KeycloakTestServer.tenantUserToken("acme-labs");
         List<String[]> platformEndpoints = protectedEndpoints().stream()
                 .filter(e -> e[1].startsWith("/api/v1/tenants") || e[1].startsWith("/internal/"))

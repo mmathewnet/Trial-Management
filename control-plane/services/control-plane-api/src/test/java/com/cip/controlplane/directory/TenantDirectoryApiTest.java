@@ -24,6 +24,7 @@ import com.cip.controlplane.support.KeycloakTestServer;
 import com.cip.controlplane.support.PostgresTestDatabase;
 import com.cip.controlplane.support.StubDataPlane;
 import com.cip.controlplane.support.TestApi;
+import com.cip.controlplane.support.TestDb;
 
 import tools.jackson.databind.JsonNode;
 
@@ -77,6 +78,8 @@ class TenantDirectoryApiTest extends KeycloakIntegrationTest {
     @DisplayName("TS-001-39 end-user tokens, even a Platform admin's, and other clients get 403")
     void othersForbidden(String caller) {
         api.createTenant("acme-labs", "Acme Labs", "admin@acme.example");
+        // A tenant realm is trusted only while its tenant is ACTIVE or SUSPENDED (spec 003 FR-003-4).
+        TestDb.execute("UPDATE control.tenants SET status = 'ACTIVE' WHERE slug = 'acme-labs'");
         String token = switch (caller) {
             case "pa-user", "ps-user" -> KeycloakTestServer.platformUserToken(caller);
             case "tenant-admin" -> KeycloakTestServer.tenantUserToken("acme-labs");

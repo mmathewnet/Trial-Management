@@ -111,6 +111,13 @@ public final class ArchitectureRules {
         .should().dependOnClassesThat().haveFullyQualifiedName(BASE + "identity.infrastructure.KeycloakAdminClient")
         .as("TS-003-50 only identity.infrastructure uses KeycloakAdminClient");
 
+    /** TS-003-51: token validation in {@code shared} asks about tenant realms through an interface it declares. */
+    public static final ArchRule SHARED_DOES_NOT_DEPEND_ON_MODULES = noClasses()
+        .that().resideInAPackage(BASE + "shared..")
+        .should().dependOnClassesThat().resideInAnyPackage(BASE + "tenant..", BASE + "identity..",
+            BASE + "provisioning..", BASE + "migration..", BASE + "job..", BASE + "audit..", BASE + "directory..")
+        .as("TS-003-51 shared depends on no business module");
+
     private static ArchRule onlyApplicationPackageIsPublic(String module) {
         String root = BASE + module;
         return noClasses()

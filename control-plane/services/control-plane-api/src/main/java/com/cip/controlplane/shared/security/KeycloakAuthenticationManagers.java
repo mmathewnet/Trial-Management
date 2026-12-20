@@ -32,31 +32,71 @@ public class KeycloakAuthenticationManagers implements AuthenticationManagerReso
 
     private final KeycloakIssuers issuers;
     private final SecurityProperties properties;
+    private final TenantRealmTrust tenantRealms;
     private final Map<String, AuthenticationManager> managers = new ConcurrentHashMap<>();
 
-    public KeycloakAuthenticationManagers(KeycloakIssuers issuers, SecurityProperties properties) {
+    public KeycloakAuthenticationManagers(KeycloakIssuers issuers, SecurityProperties properties,
+            TenantRealmTrust tenantRealms) {
         this.issuers = issuers;
         this.properties = properties;
+        this.tenantRealms = tenantRealms;
     }
 
     /** Returns {@code null} for an untrusted issuer, which Spring Security answers with 401. */
     @Override
     public AuthenticationManager resolve(String issuer) {
-        if (issuers.trustedRealm(issuer).isEmpty()) {
+        var realm = issuers.trustedRealm(issuer);
+        if (realm.isEmpty()) {
             // The issuer is caller-controlled text: it is not logged.
             LOG.warn("Token from an untrusted issuer refused");
+            return null;
+        }
+        // A tenant realm counts only while its tenant is ACTIVE or SUSPENDED (spec 003 FR-003-4); checked on every request.
+        if (!issuers.isPlatformRealm(issuer) && !tenantRealms.isTrusted(realm.get())) {
+            LOG.warn("Token from the realm of an unknown or inactive tenant refused");
             return null;
         }
         return managers.computeIfAbsent(issuer, this::create);
     }
 
     private AuthenticationManager create(String issuer) {
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(issuer + "/protocol/openid-connect/certs").build();
+        NimbusJwtDecoder decoder = new NimbusJwtDecoder(processor(issuer + "/protocol/openid-connect/certs"));
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
                 new JwtTimestampValidator(properties.clockSkew()), new JwtIssuerValidator(issuer)));
         JwtAuthenticationProvider provider = new JwtAuthenticationProvider(decoder);
         provider.setJwtAuthenticationConverter(this::toAuthentication);
         return provider::authenticate;
+    }
+
+    /** Keycloak must answer a key request within these (Nimbus' 500 ms default is too tight under load). */
+    private static final int JWKS_CONNECT_TIMEOUT_MS = 2_000;
+    private static final int JWKS_READ_TIMEOUT_MS = 5_000;
+    private static final int JWKS_SIZE_LIMIT_BYTES = 512 * 1024;
+    /** At most one key fetch per second per realm, so tokens with made-up key ids cannot flood Keycloak. */
+    private static final long JWKS_MIN_REFRESH_INTERVAL_MS = 1_000;
+
+    /**
+     * Signature check with the realm's keys, cached for {@code jwksCache} (10 minutes) and fetched again when a key is
+     * unknown (Keycloak rotated it). Expiry and issuer are checked by Spring's validators.
+     */
+    private com.nimbusds.jwt.proc.DefaultJWTProcessor<com.nimbusds.jose.proc.SecurityContext> processor(String jwksUrl) {
+        try {
+            com.nimbusds.jose.jwk.source.JWKSource<com.nimbusds.jose.proc.SecurityContext> keys =
+                    com.nimbusds.jose.jwk.source.JWKSourceBuilder
+                            .<com.nimbusds.jose.proc.SecurityContext>create(java.net.URI.create(jwksUrl).toURL(),
+                                    new com.nimbusds.jose.util.DefaultResourceRetriever(JWKS_CONNECT_TIMEOUT_MS,
+                                            JWKS_READ_TIMEOUT_MS, JWKS_SIZE_LIMIT_BYTES))
+                            .cache(properties.jwksCache().toMillis(), JWKS_READ_TIMEOUT_MS)
+                            .rateLimited(JWKS_MIN_REFRESH_INTERVAL_MS)
+                            .build();
+            var processor = new com.nimbusds.jwt.proc.DefaultJWTProcessor<com.nimbusds.jose.proc.SecurityContext>();
+            processor.setJWSKeySelector(new com.nimbusds.jose.proc.JWSVerificationKeySelector<>(
+                    com.nimbusds.jose.JWSAlgorithm.RS256, keys));
+            processor.setJWTClaimsSetVerifier((claims, context) -> { });
+            return processor;
+        } catch (java.net.MalformedURLException e) {
+            throw new IllegalStateException("Invalid JWKS URL", e);
+        }
     }
 
     private JwtAuthenticationToken toAuthentication(Jwt jwt) {

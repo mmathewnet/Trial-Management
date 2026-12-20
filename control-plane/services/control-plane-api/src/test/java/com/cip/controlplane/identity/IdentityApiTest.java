@@ -188,13 +188,7 @@ class IdentityApiTest extends KeycloakIntegrationTest {
     }
 
     private static UUID seedTenant(String slug, String status) {
-        UUID id = UUID.randomUUID();
-        String schema = "tenant_" + slug.replace('-', '_');
-        TestDb.execute("INSERT INTO control.tenants (id, slug, display_name, plan_code, first_admin_email, status, schema_name, "
-                + "db_role, realm_name, subdomain, created_at, created_by, updated_at) VALUES ('" + id + "', '" + slug + "', 'Seed', "
-                + "'growth', 'seed@example.test', '" + status + "', '" + schema + "', '" + schema + "_rw', 't-" + slug + "', '"
-                + slug + "', now(), 'test', now())");
-        return id;
+        return TestDb.seedTenant(slug, status);
     }
 
     private static void await(BooleanSupplier condition, String what) {

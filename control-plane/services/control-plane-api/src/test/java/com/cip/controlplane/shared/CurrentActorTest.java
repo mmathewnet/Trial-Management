@@ -32,7 +32,7 @@ class CurrentActorTest {
 
     private static final String KEYCLOAK = "http://keycloak.test";
     private final CurrentActor currentActor =
-            new CurrentActor(new KeycloakIssuers(new SecurityProperties(KEYCLOAK, "platform", null)));
+            new CurrentActor(new KeycloakIssuers(new SecurityProperties(KEYCLOAK, "platform", null, null, null)));
 
     @AfterEach
     void clearContext() {

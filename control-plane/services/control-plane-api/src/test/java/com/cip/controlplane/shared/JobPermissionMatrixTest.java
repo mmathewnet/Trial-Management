@@ -23,6 +23,7 @@ import com.cip.controlplane.support.KeycloakIntegrationTest;
 import com.cip.controlplane.support.KeycloakTestServer;
 import com.cip.controlplane.support.PostgresTestDatabase;
 import com.cip.controlplane.support.TestApi;
+import com.cip.controlplane.support.TestDb;
 
 /**
  * Every caller against every spec 002 endpoint (plan 002 D12). "Allowed" means the request got past authorization
@@ -56,6 +57,7 @@ class JobPermissionMatrixTest extends KeycloakIntegrationTest {
     @BeforeEach
     void setUp() throws SQLException {
         PostgresTestDatabase.truncateControlTables();
+        TestDb.seedTenant("matrix-labs", "ACTIVE");
         api = new TestApi(port);
     }
 

@@ -24,6 +24,7 @@ import liquibase.database.Database;
 import liquibase.database.DatabaseFactory;
 import liquibase.database.jvm.JdbcConnection;
 import liquibase.resource.ClassLoaderResourceAccessor;
+import liquibase.ui.LoggerUIService;
 
 /**
  * Runs the tenant track on one schema as {@code cp_provisioner} (plan 002 D4, D5, D9): Liquibase
@@ -88,8 +89,11 @@ public class LiquibaseSchemaMigrator implements SchemaMigrator {
                     .findCorrectDatabaseImplementation(new JdbcConnection(connection));
             liquibaseDb.setDefaultSchemaName(schema);
             liquibaseDb.setLiquibaseSchemaName(schema);
+            // Liquibase's console output (errors on stderr) names the schema: send it to its logger, which is off
+            // (application.yml). Failures still reach the job runner as exceptions, logged redacted (plan 002 D13).
             Map<String, Object> scope = Map.of(
                     Scope.Attr.resourceAccessor.name(), new ClassLoaderResourceAccessor(getClass().getClassLoader()),
+                    Scope.Attr.ui.name(), new LoggerUIService(),
                     "liquibase.analytics.enabled", false);
             Scope.child(scope, () -> new CommandScope(UpdateToTagCommandStep.COMMAND_NAME)
                     .addArgumentValue(DbUrlConnectionArgumentsCommandStep.DATABASE_ARG, liquibaseDb)

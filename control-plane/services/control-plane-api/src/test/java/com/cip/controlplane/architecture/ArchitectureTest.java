@@ -43,6 +43,9 @@ class ArchitectureTest {
         ArchitectureRules.ONLY_IDENTITY_INFRASTRUCTURE_ADMINISTERS_KEYCLOAK;
 
     @ArchTest
+    static final ArchRule TS_003_51_shared_depends_on_no_module = ArchitectureRules.SHARED_DOES_NOT_DEPEND_ON_MODULES;
+
+    @ArchTest
     static final ArchRule TS_001_54_only_domain_writes_status = ArchitectureRules.ONLY_DOMAIN_WRITES_STATUS;
 
     @ArchTest

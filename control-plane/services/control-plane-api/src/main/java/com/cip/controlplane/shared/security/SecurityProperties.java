@@ -11,12 +11,16 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param keycloakUrl   base URL of Keycloak as it appears in token issuers, for example {@code https://id.cip.example}
  * @param platformRealm the operators' realm, whose tokens alone may call the Platform API
  * @param clockSkew     tolerance when checking token expiry
+ * @param tenantRealmCache how long the answer "is this tenant realm trusted" is reused (spec 003 plan D7)
+ * @param jwksCache     how long a realm's signing keys are reused before they are fetched again (plan D7)
  */
 @ConfigurationProperties("cp.security")
 public record SecurityProperties(
         String keycloakUrl,
         @DefaultValue("platform") String platformRealm,
-        @DefaultValue("30s") Duration clockSkew) {
+        @DefaultValue("30s") Duration clockSkew,
+        @DefaultValue("60s") Duration tenantRealmCache,
+        @DefaultValue("10m") Duration jwksCache) {
 
     public SecurityProperties {
         if (keycloakUrl == null || keycloakUrl.isBlank()) {
