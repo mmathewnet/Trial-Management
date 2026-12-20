@@ -67,7 +67,7 @@ As specs 001 and 002; test ids `TS-003-nn` in `@DisplayName`.
 
 | Id | Test |
 | --- | --- |
-| TS-003-30 | `cp-identity` can create a realm and manage realms it created, but cannot read or change the `platform` or `master` realm (Admin API calls → 403) |
+| TS-003-30 | `cp-identity` can create a realm and manage realms it created, but cannot read the settings of, or change, the `platform` or `master` realm: users, clients and changes → 403. Keycloak still answers `GET /admin/realms/platform` with a minimal summary (name, display name, a few flags), which the test checks contains no configuration (found in T01) |
 | TS-003-31 | Trusted issuers (D7): a token from a realm `t-<slug>` whose tenant does not exist, or is `REQUESTED`, `PROVISIONING` or `FAILED`, gets 401 from the control plane; a `SUSPENDED` tenant's token is accepted for authentication |
 | TS-003-32 | `TenantTokenVerifier` (D8): wrong signature, expired token, unknown issuer, issuer of another Keycloak, and `tenant_id` not matching the subdomain all → 401 |
 | TS-003-33 | Tenant realm settings: registration off, implicit flow off, direct grants off on `data-plane-web`, PKCE required, no wildcard redirect beyond the tenant's own subdomain |

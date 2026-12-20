@@ -59,3 +59,11 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/tenants
 ```
 
 Tokens last 5 minutes; sign in again when you get 401. `dev-support` can read but gets 403 on create, suspend and reactivate.
+
+## Control plane's Keycloak admin user and email (spec 003)
+
+```sh
+sh local/keycloak/create-cp-identity.sh      # once, after the containers are up
+```
+
+Creates the user `cp-identity` in realm `master` with only the role `create-realm` (plan 003 D2); its password comes from `.env`. Tenant realms send invites and password resets to **Mailpit**: read them at http://localhost:8025.

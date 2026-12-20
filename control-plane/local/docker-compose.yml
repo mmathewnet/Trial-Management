@@ -44,5 +44,12 @@ services:
     volumes:
       - ./keycloak:/opt/keycloak/data/import:ro
 
+  mailpit:
+    # Captures email sent by tenant realms (invites, password resets) for local development: http://localhost:8025
+    # Keep in step with MailpitTestServer.IMAGE.
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:8025:8025"
+
 volumes:
   postgres-data:

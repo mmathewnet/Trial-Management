@@ -32,6 +32,18 @@ cp:
     url: ${spring.datasource.url}
     username: ${CP_DB_PROVISIONER_USERNAME}
     password: ${CP_DB_PROVISIONER_PASSWORD}
+  identity:
+    # Keycloak admin user (role create-realm only) and tenant realm settings (spec 003, plan D2-D4).
+    admin-username: ${CP_KEYCLOAK_ADMIN_USERNAME}
+    admin-password: ${CP_KEYCLOAK_ADMIN_PASSWORD}
+    tenant-domain: ${CP_TENANT_DOMAIN}
+    smtp:
+      host: ${CP_SMTP_HOST}
+      port: ${CP_SMTP_PORT:25}
+      from: ${CP_SMTP_FROM}
+      username: ${CP_SMTP_USERNAME:}
+      password: ${CP_SMTP_PASSWORD:}
+      starttls: ${CP_SMTP_STARTTLS:false}
   tenants:
     # Until spec 005 replaces it with the plans table (plan D3).
     plan-codes: [starter, growth, enterprise]

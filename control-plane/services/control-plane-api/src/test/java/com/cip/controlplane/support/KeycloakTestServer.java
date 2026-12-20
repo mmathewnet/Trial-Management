@@ -40,12 +40,20 @@ public final class KeycloakTestServer {
     public static final String PLATFORM = "platform";
     /** Public client with password login, used only by tests to sign users in. */
     public static final String TEST_CLIENT = "cp-test";
+    /**
+     * The control plane's Keycloak admin user in realm {@code master}: role {@code create-realm} only, signing in
+     * through {@code admin-cli} (plan 003 D2, changed in T01: Keycloak 26 refuses client-credentials tokens on its
+     * Admin API).
+     */
+    public static final String IDENTITY_USER = "cp-identity";
+
     /** Confidential client whose access tokens live five seconds, for the expiry test. */
     public static final String SHORT_LIVED_CLIENT = "cp-test-short-lived";
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     private static final String ADMIN_PASSWORD = randomSecret();
+    private static final String IDENTITY_SECRET = randomSecret();
 
     private static final Map<String, String> USER_PASSWORDS = new ConcurrentHashMap<>();
     private static final Map<String, String> CLIENT_SECRETS = new ConcurrentHashMap<>();
@@ -54,6 +62,7 @@ public final class KeycloakTestServer {
 
     static {
         setUpPlatformRealm();
+        setUpIdentityClient();
     }
 
     private KeycloakTestServer() {
@@ -128,6 +137,8 @@ public final class KeycloakTestServer {
         }
         GenericContainer<?> container = new GenericContainer<>(DockerImageName.parse(IMAGE))
                 .withExposedPorts(8080)
+                .withNetwork(TestNetwork.NETWORK)
+                .withNetworkAliases("keycloak")
                 .withEnv("KC_BOOTSTRAP_ADMIN_USERNAME", "admin")
                 .withEnv("KC_BOOTSTRAP_ADMIN_PASSWORD", ADMIN_PASSWORD)
                 .withCommand("start-dev", "--import-realm")
@@ -149,6 +160,44 @@ public final class KeycloakTestServer {
                 "defaultClientScopes", List.of("basic", "roles", "tenants:read")));
         createUser(PLATFORM, "pa-user", "platform-admin");
         createUser(PLATFORM, "ps-user", "platform-support");
+    }
+
+    /** Password of {@link #IDENTITY_USER}, random per run. */
+    public static String identityPassword() {
+        return IDENTITY_SECRET;
+    }
+
+    /** Access token of {@link #IDENTITY_USER} through {@code admin-cli}, as the control plane gets it. */
+    public static String identityToken() {
+        return token("master", Map.of("grant_type", "password", "client_id", "admin-cli",
+                "username", IDENTITY_USER, "password", IDENTITY_SECRET));
+    }
+
+    /** Deletes a realm as Keycloak's administrator; no error if it does not exist. */
+    public static void deleteRealm(String realm) {
+        try {
+            admin("DELETE", "/admin/realms/" + realm, Map.of());
+        } catch (IllegalStateException e) {
+            if (!e.getMessage().contains("404")) {
+                throw e;
+            }
+        }
+    }
+
+    /** Production-like bootstrap of the control plane's Keycloak admin user (plan 003 D2, task T01). */
+    private static void setUpIdentityClient() {
+        Map<String, Object> user = new LinkedHashMap<>();
+        user.put("username", IDENTITY_USER);
+        user.put("enabled", true);
+        user.put("email", IDENTITY_USER + "@cip.test");
+        user.put("emailVerified", true);
+        user.put("firstName", "Control");
+        user.put("lastName", "Plane");
+        user.put("credentials", List.of(Map.of("type", "password", "value", IDENTITY_SECRET, "temporary", false)));
+        admin("POST", "/admin/realms/master/users", user);
+        String userId = adminGet("/admin/realms/master/users?exact=true&username=" + IDENTITY_USER).get(0).get("id").asString();
+        JsonNode role = adminGet("/admin/realms/master/roles/create-realm");
+        admin("POST", "/admin/realms/master/users/" + userId + "/role-mappings/realm", List.of(role));
     }
 
     private static synchronized void ensureTenantRealm(String realm) {
