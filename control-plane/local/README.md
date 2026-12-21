@@ -38,6 +38,7 @@ The script is safe to run again. It only runs on its own when the data volume is
 - client scopes `tenants:write`, `tenants:read` and `directory:read`
 - service-account clients `crm-writer`, `crm-reader` and `dp-service`, none allowing the password grant
 - operators' one-time codes (spec 003 D9): every new user must set up TOTP (an authenticator app) at first sign-in, and the browser flow `browser-otp` always asks for the code after the password
+- client `admin-console` for the Platform Admin Console's BFF (spec 010): code flow with PKCE only; its redirect, web-origin and sign-out URLs come from `CP_ADMIN_CONSOLE_URL` in `.env` (local: `http://localhost:5173`) — Keycloak refuses to start without it
 - client-secret rotation (spec 003 D10): every confidential client's secret expires after 90 days; a regenerated secret leaves the old one valid for 14 days
 
 The file has no users and no client secrets. Keycloak generates the secrets on import; read them in the admin console under *Clients → Credentials*. Create operator users by hand in the admin console; they set up TOTP at their first sign-in. Tests add their own users and a password-login client through the admin API.

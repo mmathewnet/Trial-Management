@@ -39,6 +39,9 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:?set KC_BOOTSTRAP_ADMIN_USERNAME in .env}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?set KC_BOOTSTRAP_ADMIN_PASSWORD in .env}
       KC_HEALTH_ENABLED: "true"
+      # Base URL of the Platform Admin Console; the realm file's client admin-console takes its redirect URIs from it
+      # (spec 010 plan D5). Keycloak refuses to start if it is missing.
+      CP_ADMIN_CONSOLE_URL: ${CP_ADMIN_CONSOLE_URL:?set CP_ADMIN_CONSOLE_URL in .env}
     ports:
       - "127.0.0.1:8180:8080"
     volumes:

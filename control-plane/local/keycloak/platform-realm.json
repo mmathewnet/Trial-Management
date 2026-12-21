@@ -369,6 +369,34 @@
         "directory:read"
       ],
       "optionalClientScopes": []
+    },
+    {
+      "clientId": "admin-console",
+      "name": "Platform Admin Console (BFF)",
+      "description": "Operators' sign-in to the Platform Admin Console through its BFF (spec 010 plan D5). URLs from CP_ADMIN_CONSOLE_URL at import.",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": false,
+      "redirectUris": [
+        "${CP_ADMIN_CONSOLE_URL}/auth/callback"
+      ],
+      "webOrigins": [
+        "${CP_ADMIN_CONSOLE_URL}"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${CP_ADMIN_CONSOLE_URL}/signed-out"
+      },
+      "defaultClientScopes": [
+        "basic",
+        "roles"
+      ],
+      "optionalClientScopes": []
     }
   ],
   "defaultDefaultClientScopes": [

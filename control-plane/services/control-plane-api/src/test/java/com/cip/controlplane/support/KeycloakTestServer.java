@@ -47,6 +47,9 @@ public final class KeycloakTestServer {
      */
     public static final String IDENTITY_USER = "cp-identity";
 
+    /** The console's base URL the realm file's client {@code admin-console} is imported with (spec 010 plan D5). */
+    public static final String ADMIN_CONSOLE_URL = "https://admin.cip.test";
+
     /** Confidential client whose access tokens live five seconds, for the expiry test. */
     public static final String SHORT_LIVED_CLIENT = "cp-test-short-lived";
 
@@ -142,6 +145,7 @@ public final class KeycloakTestServer {
                 .withNetworkAliases("keycloak")
                 .withEnv("KC_BOOTSTRAP_ADMIN_USERNAME", "admin")
                 .withEnv("KC_BOOTSTRAP_ADMIN_PASSWORD", ADMIN_PASSWORD)
+                .withEnv("CP_ADMIN_CONSOLE_URL", ADMIN_CONSOLE_URL)
                 .withCommand("start-dev", "--import-realm")
                 .withCopyFileToContainer(MountableFile.forHostPath(realmFile),
                         "/opt/keycloak/data/import/platform-realm.json")
