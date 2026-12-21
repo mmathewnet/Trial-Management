@@ -50,4 +50,5 @@ Tasks run in order; each is a single pull request `010-Tnn: <title>`, tests firs
 ### T09 · Contract check, accessibility sweep, packaging
 - Contract test over the whole console; accessibility run over every page and dialog; 1024 px check; container image (BFF serving the SPA, non-root); `local/README.md` section for running the console; the full-stack smoke test as a separate script.
 - **Tests:** TS-010-02, TS-010-05 (complete), TS-010-47, TS-010-60 (manual / nightly).
+- **Status (21 Dec 2026):** done; TS-010-60 written (`npm run smoke -w @cp/admin-console`) but **not yet run**: it needs the local Keycloak reloaded with the current `platform` realm, and the API, BFF and console running together.
 - **AC:** **AC-010-2**, **AC-010-5**.

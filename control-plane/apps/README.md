@@ -28,3 +28,7 @@ Routes: `GET /auth/login`, `GET /auth/callback`, `POST /auth/logout`, `/api/v1/*
 ## Console page tests
 
 `npm run e2e` (part of `verify`, after `npm run build`) runs Playwright with axe against the built console served by `admin-console/tests/e2e/fixture-server.ts`: the BFF's own security headers, API answers from typed fixtures, no Java or Keycloak needed. Each page must have no serious or critical WCAG 2.1 A/AA issue and no Content-Security-Policy violation (AC-010-5).
+
+## Container image and smoke test
+
+`docker build -t cip/admin-console:dev .` (from `apps/`) builds one image: the BFF with the built console, Node 26 on Alpine pinned by digest, only the BFF's runtime dependencies, user `node`, health check `GET /healthz`. The full-stack smoke test (`npm run smoke -w @cp/admin-console`, TS-010-60) runs against the local stack; see `../local/README.md`.

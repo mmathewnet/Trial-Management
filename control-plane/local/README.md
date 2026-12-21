@@ -72,3 +72,24 @@ sh local/keycloak/create-cp-identity.sh      # once, after the containers are up
 ```
 
 Creates the user `cp-identity` in realm `master` with only the role `create-realm` (plan 003 D2); its password comes from `.env`. Tenant realms send invites and password resets to **Mailpit**: read them at http://localhost:8025.
+
+## Platform Admin Console (spec 010)
+
+The console runs on your machine against the local API and Keycloak. Operators sign in through Keycloak's `platform` realm with password and a one-time code (TOTP).
+
+1. Your Keycloak must have the current realm file: client `admin-console`, scope `profile`, the TOTP flow. If the realm was imported before spec 010, reload it as described under *Keycloak realm*.
+2. In `.env`: `CP_ADMIN_CONSOLE_URL=http://localhost:5173`, `CP_BFF_ISSUER=http://localhost:8180/realms/platform`, `CP_BFF_CLIENT_ID=admin-console`, `CP_BFF_CLIENT_SECRET` (Keycloak admin console: *Clients → admin-console → Credentials*), `CP_BFF_SESSION_KEY` (`openssl rand -base64 32`), `CP_API_URL=http://localhost:8080`.
+3. Start the stack and the API (*Start* above), then the BFF and the console's dev server:
+
+```sh
+cd apps && npm ci
+set -a; . ../.env; set +a
+CP_BFF_PUBLIC_URL=$CP_ADMIN_CONSOLE_URL npm run build -w @cp/admin-bff && CP_BFF_PUBLIC_URL=$CP_ADMIN_CONSOLE_URL node admin-bff/dist/main.js &
+npm run dev -w @cp/admin-console     # http://localhost:5173 (forwards /api and /auth to the BFF on :3000)
+```
+
+4. Create an operator in Keycloak (realm `platform`, role `platform-admin` or `platform-support`); at the first sign-in they set up TOTP. The local `dev-admin` and `dev-support` users have no TOTP and work only with the password grant (`cp-dev-login`), not in the console.
+
+**Container image.** `docker build -t cip/admin-console:dev apps` builds the BFF with the console (non-root, health check `GET /healthz`). Run it with the same `CP_BFF_*` and `CP_API_URL` settings and `CP_BFF_PUBLIC_URL` set to the address operators open.
+
+**Smoke test (TS-010-60).** With the stack, the API and the console running, `npm run smoke -w @cp/admin-console` (from `apps/`) creates a fresh operator, signs in with password and TOTP through the real Keycloak pages, creates a tenant, waits for it to be `ACTIVE` and signs out. Settings: `SMOKE_CONSOLE_URL`, `SMOKE_KEYCLOAK_URL`, `SMOKE_KEYCLOAK_ADMIN`, `SMOKE_KEYCLOAK_ADMIN_PASSWORD` (see `apps/admin-console/tests/smoke/smoke.spec.ts`). Not part of `npm run verify`.
