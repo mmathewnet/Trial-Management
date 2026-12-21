@@ -315,6 +315,13 @@ export interface components {
             planCode: string;
             slug: string;
         };
+        CreateTenantResponse: {
+            /** Format: uuid */
+            jobId?: string;
+            status?: string;
+            /** Format: uuid */
+            tenantId?: string;
+        };
         CurrentJob: {
             /** Format: uuid */
             id?: string;
@@ -746,13 +753,15 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Tenant requested; provisioning runs as a job */
+            202: {
                 headers: {
+                    /** @description The new tenant */
+                    Location?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": Record<string, never>;
+                    "application/json": components["schemas"]["CreateTenantResponse"];
                 };
             };
         };

@@ -207,3 +207,152 @@ button:disabled {
   border-radius: var(--radius);
   background: var(--color-surface);
 }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.muted,
+.hint {
+  color: var(--color-muted);
+}
+
+.hint {
+  margin: 0 0 var(--space-1);
+  font-size: 0.9rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: var(--space-3) 0;
+}
+
+th,
+td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background: var(--color-surface);
+}
+
+.filters {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+}
+
+.filters label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  padding: var(--space-2);
+  border: 1px solid var(--color-muted);
+  border-radius: var(--radius);
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 40rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.field label {
+  font-weight: 700;
+}
+
+.field input[aria-invalid="true"],
+.field textarea[aria-invalid="true"] {
+  border-color: var(--color-danger);
+  border-width: 2px;
+}
+
+.field-error {
+  margin: 0;
+  color: var(--color-danger);
+}
+
+.form-actions,
+.section-actions,
+.pager {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius);
+  border: 1px solid var(--color-border);
+  font-size: 0.85rem;
+  font-weight: 700;
+  background: var(--color-surface);
+}
+
+.badge-active,
+.badge-succeeded {
+  background: #e3f4e8;
+  border-color: #1e7b3a;
+  color: #14532a;
+}
+
+.badge-suspended,
+.badge-failed {
+  background: var(--color-danger-surface);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.badge-provisioning,
+.badge-running,
+.badge-queued {
+  background: #e8f0fb;
+  border-color: var(--color-primary);
+  color: #08427e;
+}
+
+.dialog {
+  max-width: 36rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+.steps {
+  margin: 0;
+}
+
+section {
+  margin-top: var(--space-4);
+}

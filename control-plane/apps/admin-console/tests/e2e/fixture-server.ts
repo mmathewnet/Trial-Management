@@ -7,7 +7,9 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { SECURITY_HEADERS } from "../../../admin-bff/src/security-headers.ts";
-import { NO_PERMISSION, PLATFORM_ADMIN, PLATFORM_SUPPORT } from "../../src/test/fixtures.ts";
+import {
+  HISTORY, IDENTITY, JOB_ID, NO_PERMISSION, PLATFORM_ADMIN, PLATFORM_SUPPORT, SUMMARIES, TENANT_BY_STATUS, job, tenant,
+} from "../../src/test/fixtures.ts";
 
 const PORT = Number(process.env["FIXTURE_PORT"] ?? "4173");
 const DIST = fileURLToPath(new URL("../../dist/", import.meta.url));
@@ -31,6 +33,53 @@ const server = createServer(async (request, response) => {
   };
   if (url.pathname === "/api/v1/me") {
     return json(200, userOf(request.headers.cookie));
+  }
+  const body = await new Promise<string>((resolve) => {
+    let text = "";
+    request.on("data", (chunk: Buffer) => (text += chunk.toString("utf8")));
+    request.on("end", () => resolve(text));
+  });
+  const etag = "\"4\"";
+  if (url.pathname === "/api/v1/tenants" && request.method === "GET") {
+    const query = url.searchParams.get("query") ?? "";
+    if (query === "error") {
+      return json(503, { type: "/problems/service-unavailable", title: "Service temporarily unavailable", status: 503, detail: "Try again later." });
+    }
+    return json(200, { items: query === "none" ? [] : SUMMARIES, page: {} });
+  }
+  if (url.pathname === "/api/v1/tenants" && request.method === "POST") {
+    const slug = (JSON.parse(body || "{}") as { slug?: string }).slug;
+    if (slug === "taken-labs") {
+      return json(422, { type: "/problems/validation-error", title: "Request is not valid", status: 422, errors: [{ field: "slug", message: "is already in use" }] });
+    }
+    return json(202, { tenantId: TENANT_BY_STATUS["PROVISIONING"], jobId: JOB_ID, status: "REQUESTED" });
+  }
+  const tenantPath = /^\/api\/v1\/tenants\/([0-9a-f-]{36})(\/history|\/identity|\/identity:repair|:suspend|:reactivate|\/users\/[0-9a-f-]{36}:reset-credentials)?$/.exec(url.pathname);
+  if (tenantPath !== null) {
+    const id = tenantPath[1] ?? "";
+    const status = Object.entries(TENANT_BY_STATUS).find(([, value]) => value === id)?.[0];
+    if (status === undefined) return json(404, { type: "/problems/not-found", title: "Resource not found", status: 404 });
+    const sub = tenantPath[2];
+    if (sub === undefined) {
+      const detail = { ...tenant(status, id), ...(status === "PROVISIONING" ? { currentJob: { id: JOB_ID, type: "PROVISION", status: "RUNNING" } } : {}) };
+      response.setHeader("ETag", etag);
+      return json(200, detail);
+    }
+    if (sub === "/history") return json(200, HISTORY);
+    if (sub === "/identity") return json(200, IDENTITY);
+    if (sub === "/identity:repair") return json(202, job("QUEUED"));
+    if (sub.endsWith(":reset-credentials")) return json(202, {});
+    if (request.headers["if-match"] !== etag) {
+      return json(412, { type: "/problems/precondition-failed", title: "Resource changed since it was read", status: 412 });
+    }
+    response.setHeader("ETag", "\"5\"");
+    return json(200, tenant(sub === ":suspend" ? "SUSPENDED" : "ACTIVE", id));
+  }
+  if (url.pathname === "/api/v1/jobs") {
+    return json(200, { items: [{ ...job("SUCCEEDED"), steps: undefined }], page: {} });
+  }
+  if (url.pathname.startsWith("/api/v1/jobs/")) {
+    return json(200, job("SUCCEEDED"));
   }
   if (url.pathname.startsWith("/api/")) {
     return json(404, { type: "/problems/not-found", title: "Resource not found", status: 404, detail: "No fixture for this call." });

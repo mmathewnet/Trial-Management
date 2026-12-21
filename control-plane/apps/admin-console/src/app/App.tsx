@@ -5,6 +5,9 @@ import { ComingPage } from "../pages/ComingPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { OperatorPage } from "../pages/OperatorPage";
 import { SignedOutPage } from "../pages/SignedOutPage";
+import { CreateTenantPage } from "../pages/tenants/CreateTenantPage";
+import { TenantDetailPage } from "../pages/tenants/TenantDetailPage";
+import { TenantListPage } from "../pages/tenants/TenantListPage";
 import { Layout } from "./Layout";
 
 export function createQueryClient(): QueryClient {
@@ -22,7 +25,9 @@ export function AppRoutes() {
       <Route path="/signed-out" element={<SignedOutPage />} />
       <Route element={<Layout />}>
         <Route index element={<Navigate to="/tenants" replace />} />
-        <Route path="/tenants/*" element={<ComingPage title="Tenants" />} />
+        <Route path="/tenants" element={<TenantListPage />} />
+        <Route path="/tenants/new" element={<CreateTenantPage />} />
+        <Route path="/tenants/:id" element={<TenantDetailPage />} />
         <Route path="/jobs/*" element={<ComingPage title="Jobs" />} />
         <Route path="/migrations/*" element={<ComingPage title="Migrations" />} />
         <Route path="/operator" element={<OperatorPage />} />

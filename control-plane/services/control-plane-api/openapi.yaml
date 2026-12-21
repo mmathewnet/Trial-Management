@@ -253,12 +253,18 @@ paths:
               $ref: "#/components/schemas/CreateTenantRequest"
         required: true
       responses:
-        "200":
+        "202":
           content:
-            '*/*':
+            application/json:
               schema:
-                type: object
-          description: OK
+                $ref: "#/components/schemas/CreateTenantResponse"
+          description: Tenant requested; provisioning runs as a job
+          headers:
+            Location:
+              description: The new tenant
+              schema:
+                type: string
+              style: simple
       tags:
       - tenant-controller
   /api/v1/tenants/{id}:
@@ -514,6 +520,17 @@ components:
       - firstAdminEmail
       - planCode
       - slug
+    CreateTenantResponse:
+      type: object
+      properties:
+        jobId:
+          type: string
+          format: uuid
+        status:
+          type: string
+        tenantId:
+          type: string
+          format: uuid
     CurrentJob:
       type: object
       properties:

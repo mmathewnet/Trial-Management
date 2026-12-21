@@ -56,6 +56,11 @@ public class TenantController {
     /** Create a tenant; an {@code Idempotency-Key} makes retries safe (FR-001-8). */
     @PostMapping
     @RequiresPermission(Permission.TENANT_CREATE)
+    // The idempotency wrapper hides the body's type from springdoc: declared here so openapi.yaml shows the real
+    // answer (spec 010 AC-010-2; corrected in 010-T07).
+    @ApiResponse(responseCode = "202", description = "Tenant requested; provisioning runs as a job",
+            headers = @Header(name = "Location", description = "The new tenant", schema = @Schema(type = "string")),
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = CreateTenantResponse.class)))
     public ResponseEntity<?> create(
             @RequestHeader(name = IdempotentRequests.HEADER, required = false) String idempotencyKey,
             @Valid @RequestBody CreateTenantRequest request) {
