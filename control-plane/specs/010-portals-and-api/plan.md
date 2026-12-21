@@ -1,14 +1,14 @@
 # 010 Platform Admin Console and control-plane API (v1) — Plan
 
-**Spec:** [spec.md](spec.md) · **Tests:** test-spec.md (after this plan is approved) · **Tasks:** tasks.md (after this plan is approved)
-**Status:** Proposed, for review · **Date:** 2026-12-21
+**Spec:** [spec.md](spec.md) · **Tests:** [test-spec.md](test-spec.md) · **Tasks:** [tasks.md](tasks.md)
+**Status:** Decisions D1–D14 approved as proposed, 21 Dec 2026 · **Date:** 2026-12-21
 **Governing documents:** constitution (000), ADR-004, ADR-011, ADR-012 (React + Vite apps, thin Node.js BFF), ADR-013; plans 001 (API conventions, idempotency, pagination, OpenAPI), 002 (jobs, migrations API), 003 (`platform` realm, TOTP, `identity:*` endpoints)
 
 This plan covers the **v1 scope** of spec 010 only (decided 19 Dec 2026): FR-010-1 (one app; the shared component library `@cp/ui` comes with the second app), FR-010-2 limited to v1 features (tenants: list, search, create, detail, suspend, reactivate, history; jobs; migrations; operators), FR-010-4 for the console, FR-010-5 to FR-010-8, FR-010-9 with scopes `tenants:read` and `tenants:write`; AC-010-2, AC-010-4, AC-010-5. The Tenant Admin Portal, webhooks, machine-client rate limits and the v2 console screens are out. It adds no new requirements; where the spec is silent, the point is in section 1 with a proposed default.
 
 ---
 
-## 1. Decisions (proposed)
+## 1. Decisions (approved 21 Dec 2026)
 
 | # | Question | Proposal | Satisfies |
 | --- | --- | --- | --- |
