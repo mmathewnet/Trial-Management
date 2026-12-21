@@ -1,0 +1,27 @@
+{
+  "name": "cp-apps",
+  "private": true,
+  "description": "Platform Admin Console and its BFF (spec 010). Built and tested with npm, separately from Gradle (plan 010 D1).",
+  "type": "module",
+  "workspaces": [
+    "admin-console",
+    "admin-bff"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "generate:api": "node scripts/api-types.mjs write",
+    "check:api": "node scripts/api-types.mjs check",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test --workspaces",
+    "build": "npm run build --workspaces",
+    "audit": "npm audit --omit=dev --audit-level=high",
+    "verify": "npm run check:api && npm run typecheck && npm run test && npm run build && npm run audit"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

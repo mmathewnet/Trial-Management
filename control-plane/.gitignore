@@ -17,3 +17,9 @@ bin/
 # OS
 .DS_Store
 Thumbs.db
+
+# Node (apps/, spec 010)
+node_modules/
+apps/*/dist/
+apps/admin-console/test-results/
+apps/admin-console/playwright-report/
