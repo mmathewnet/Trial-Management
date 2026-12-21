@@ -17,7 +17,8 @@
     "test": "npm run test --workspaces",
     "build": "npm run build --workspaces",
     "audit": "npm audit --omit=dev --audit-level=high",
-    "verify": "npm run check:api && npm run typecheck && npm run test && npm run build && npm run audit"
+    "verify": "npm run check:api && npm run typecheck && npm run build && npm run test && npm run e2e && npm run audit",
+    "e2e": "npm run e2e -w @cp/admin-console"
   },
   "devDependencies": {
     "openapi-typescript": "7.13.0",

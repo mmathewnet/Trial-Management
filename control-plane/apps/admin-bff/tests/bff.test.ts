@@ -348,6 +348,14 @@ describe("browser security", () => {
     }
   });
 
+  test("010-T06 the operator page's Keycloak links go to the platform realm's account and admin consoles", async () => {
+    const account = await app.inject({ method: "GET", url: "/auth/account" });
+    const admin = await app.inject({ method: "GET", url: "/auth/keycloak-admin" });
+
+    expect(account.headers.location).toBe(`${provider.issuer}/account`);
+    expect(admin.headers.location).toBe(`${new URL(provider.issuer).origin}/admin/platform/console/`);
+  });
+
   test("TS-010-29 /healthz answers 200 without a session and shows no configuration", async () => {
     const response = await app.inject({ method: "GET", url: "/healthz" });
 

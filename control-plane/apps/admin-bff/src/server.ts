@@ -18,6 +18,7 @@ import {
 } from "./cookies.js";
 import { Oidc, type Tokens } from "./oidc.js";
 import { seal, unseal } from "./seal.js";
+import { SECURITY_HEADERS } from "./security-headers.js";
 
 // Backend-for-frontend of the Platform Admin Console (spec 010 FR-010-4, plan D3, D4, D12): operator sign-in with
 // PKCE, tokens in an encrypted HTTP-only cookie, /api/v1/* forwarded to the control-plane API with the operator's
@@ -39,16 +40,6 @@ const FORWARDED_REQUEST_HEADERS = ["accept", "content-type", "if-match", "if-non
 /** Response headers passed back to the browser. */
 const FORWARDED_RESPONSE_HEADERS = ["content-type", "etag", "location", "retry-after", "cache-control"];
 
-const SECURITY_HEADERS: Record<string, string> = {
-  "content-security-policy":
-    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; " +
-    "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
-  "strict-transport-security": "max-age=31536000; includeSubDomains",
-  "x-content-type-options": "nosniff",
-  "referrer-policy": "no-referrer",
-  "x-frame-options": "DENY",
-  "cross-origin-opener-policy": "same-origin",
-};
 
 export interface ServerOptions {
   /** Where JSON logs go; standard output by default. */
@@ -155,6 +146,13 @@ export async function buildServer(config: BffConfig, options: ServerOptions = {}
     const target = session === undefined ? signedOut : oidc.endSessionUrl(session.idToken, signedOut).toString();
     request.log.info("Operator signed out");
     return reply.redirect(target, 303);
+  });
+
+  // The operator page's links into Keycloak (plan D9): the console does not know Keycloak's address, the BFF does.
+  app.get("/auth/account", async (_request, reply) => reply.redirect(new URL(`${config.issuer.pathname.replace(/\/$/, "")}/account`, config.issuer).toString(), 302));
+  app.get("/auth/keycloak-admin", async (_request, reply) => {
+    const realm = config.issuer.pathname.split("/").filter((part) => part !== "").at(-1) ?? "platform";
+    return reply.redirect(new URL(`/admin/${encodeURIComponent(realm)}/console/`, config.issuer).toString(), 302);
   });
 
   app.all("/api/v1/*", async (request, reply) => {

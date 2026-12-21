@@ -22,7 +22,7 @@ No Keycloak or PostgreSQL mock in any Java test touching identity (constitution 
 ## 2. Test environment and fixtures
 
 - **API fixtures** (`apps/admin-console/tests/fixtures`): JSON responses for every operation the console calls, typed with the generated OpenAPI types, so a fixture that no longer matches the API fails to compile.
-- **Fixture server:** the BFF started in test mode with `/api/*` answered from the fixtures and a pre-signed-in session; no Java, no Keycloak.
+- **Fixture server** (`admin-console/tests/e2e/fixture-server.ts`): serves the built console with the BFF's own security headers (`admin-bff/src/security-headers.ts`, so pages are tested under the real Content-Security-Policy) and answers `/api/v1/*` from the typed fixtures; the signed-in fixture user is chosen by a test cookie. No Java, no Keycloak. *Changed in T06 from "the BFF in test mode": the BFF's sign-in is tested on its own (section 7), the page tests need only its headers.*
 - **Fake OIDC provider** (BFF tests): discovery, authorization, token (code and refresh grants) and end-session endpoints; records the requests it receives.
 - **Users:** fixture `GET /me` responses for a Platform admin, a Platform support user and a user with no permission.
 - Java tests: as spec 003 (`KeycloakTestServer`, `TestDb.seedTenant`).

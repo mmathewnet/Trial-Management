@@ -1,0 +1,43 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+
+import { ComingPage } from "../pages/ComingPage";
+import { NotFoundPage } from "../pages/NotFoundPage";
+import { OperatorPage } from "../pages/OperatorPage";
+import { SignedOutPage } from "../pages/SignedOutPage";
+import { Layout } from "./Layout";
+
+export function createQueryClient(): QueryClient {
+  return new QueryClient({
+    defaultOptions: {
+      queries: { retry: (count, error) => count < 2 && !(error instanceof Error && error.name === "ApiError"), refetchOnWindowFocus: false },
+    },
+  });
+}
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      {/* Outside the signed-in frame: asking /me here would send the browser straight back to sign-in. */}
+      <Route path="/signed-out" element={<SignedOutPage />} />
+      <Route element={<Layout />}>
+        <Route index element={<Navigate to="/tenants" replace />} />
+        <Route path="/tenants/*" element={<ComingPage title="Tenants" />} />
+        <Route path="/jobs/*" element={<ComingPage title="Jobs" />} />
+        <Route path="/migrations/*" element={<ComingPage title="Migrations" />} />
+        <Route path="/operator" element={<OperatorPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  );
+}
+
+export function App({ queryClient = createQueryClient() }: { queryClient?: QueryClient }) {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </QueryClientProvider>
+  );
+}

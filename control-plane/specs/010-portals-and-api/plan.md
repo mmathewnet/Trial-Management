@@ -120,7 +120,7 @@ BFF: structured JSON logs (same field names as the API: `request_id`, `trace_id`
 
 ## 10. Dependencies (root §10.7)
 
-All new, all JavaScript; versions pinned in `apps/package-lock.json`; licences MIT or Apache-2.0.
+All new, all JavaScript; versions pinned in `apps/package-lock.json`; licences MIT or Apache-2.0, except `@axe-core/playwright` (and `axe-core`), which are **MPL-2.0** (weak, file-level copyleft: only changes to axe's own files must be shared). It is a test-time tool, never in the console bundle or the container image. *Corrected in T06.* React Router is version 8 (plan written for 7; library mode unchanged).
 
 | Package | Where | Why | Alternative rejected |
 | --- | --- | --- | --- |

@@ -20,7 +20,9 @@ export default defineConfig({
     sourcemap: false,
   },
   test: {
-    environment: "node",
+    environment: "jsdom",
+    // Few workers: starting many Node processes at once stalls on a loaded development machine.
+    maxWorkers: 2,
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
   },
 });
