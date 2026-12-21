@@ -24,6 +24,7 @@ public enum ProblemType {
     SLUG_TAKEN("slug-taken", 409, "Slug already in use"),
     SLUG_RESERVED("slug-reserved", 422, "Slug is reserved"),
     INVALID_TRANSITION("invalid-transition", 409, "Status change not allowed"),
+    PRECONDITION_FAILED("precondition-failed", 412, "Resource changed since it was read"),
     REQUEST_IN_PROGRESS("request-in-progress", 409, "Request with this idempotency key is in progress"),
     IDEMPOTENCY_KEY_REUSED("idempotency-key-reused", 422, "Idempotency key reused with a different request"),
 

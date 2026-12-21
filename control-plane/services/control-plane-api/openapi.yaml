@@ -277,7 +277,14 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/TenantDetailResponse"
-          description: OK
+          description: The tenant
+          headers:
+            ETag:
+              description: Version of the tenant; send it as If-Match on :suspend
+                and :reactivate
+              schema:
+                type: string
+              style: simple
       tags:
       - tenant-controller
   /api/v1/tenants/{id}/history:
@@ -368,6 +375,12 @@ paths:
         schema:
           type: string
           format: uuid
+      - description: "ETag from GET /tenants/{id}; optional"
+        in: header
+        name: If-Match
+        required: false
+        schema:
+          type: string
       requestBody:
         content:
           application/json:
@@ -380,7 +393,18 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/TenantDetailResponse"
-          description: OK
+          description: The reactivated tenant
+          headers:
+            ETag:
+              description: New version of the tenant
+              schema:
+                type: string
+              style: simple
+        "412":
+          content:
+            application/problem+json: {}
+          description: If-Match does not match the tenant's current version; nothing
+            changed
       tags:
       - tenant-controller
   /api/v1/tenants/{id}:suspend:
@@ -393,6 +417,12 @@ paths:
         schema:
           type: string
           format: uuid
+      - description: "ETag from GET /tenants/{id}; optional"
+        in: header
+        name: If-Match
+        required: false
+        schema:
+          type: string
       requestBody:
         content:
           application/json:
@@ -405,7 +435,18 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/TenantDetailResponse"
-          description: OK
+          description: The suspended tenant
+          headers:
+            ETag:
+              description: New version of the tenant
+              schema:
+                type: string
+              style: simple
+        "412":
+          content:
+            application/problem+json: {}
+          description: If-Match does not match the tenant's current version; nothing
+            changed
       tags:
       - tenant-controller
   /internal/v1/tenant-directory/{slug}:

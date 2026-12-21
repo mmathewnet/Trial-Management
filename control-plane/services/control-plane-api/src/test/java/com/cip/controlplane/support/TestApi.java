@@ -45,6 +45,14 @@ public final class TestApi implements AutoCloseable {
         return get(encoded.isEmpty() ? path : path + "?" + encoded, token);
     }
 
+    /** POST with extra headers, for example {@code If-Match} or {@code Idempotency-Key}. */
+    public HttpResponse<String> post(String path, String token, Object body, Map<String, String> headers) {
+        HttpRequest.Builder builder = request(path, token).header("Content-Type", "application/json");
+        headers.forEach(builder::header);
+        return send(builder.POST(HttpRequest.BodyPublishers.ofString(body instanceof String s ? s : json.writeValueAsString(body)))
+                .build());
+    }
+
     public HttpResponse<String> post(String path, String token, Object body) {
         return send(request(path, token)
                 .header("Content-Type", "application/json")

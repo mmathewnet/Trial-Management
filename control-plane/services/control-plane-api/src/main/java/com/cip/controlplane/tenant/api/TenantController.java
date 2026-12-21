@@ -20,6 +20,14 @@ import org.springframework.web.bind.annotation.RestController;
 import com.cip.controlplane.shared.idempotency.IdempotentRequests;
 import com.cip.controlplane.shared.security.Permission;
 import com.cip.controlplane.shared.security.RequiresPermission;
+import com.cip.controlplane.shared.web.EntityTags;
+import com.cip.controlplane.tenant.application.TenantDetails;
+
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import com.cip.controlplane.tenant.application.CreateTenantCommand;
 import com.cip.controlplane.tenant.application.CreatedTenant;
 import com.cip.controlplane.tenant.application.StatusHistoryEntry;
@@ -103,24 +111,46 @@ public class TenantController {
     public record HistoryResponse(List<StatusHistoryEntry> items) {
     }
 
+    /** The tenant, with its version as {@code ETag} for {@code If-Match} on later changes (spec 010 D8). */
     @GetMapping("/{id}")
     @RequiresPermission(Permission.TENANT_READ)
-    public TenantDetailResponse get(@PathVariable UUID id) {
-        return toResponse(tenants.get(id));
+    @ApiResponse(responseCode = "200", description = "The tenant", headers = @Header(name = "ETag",
+            description = "Version of the tenant; send it as If-Match on :suspend and :reactivate", schema = @Schema(type = "string")))
+    public ResponseEntity<TenantDetailResponse> get(@PathVariable UUID id) {
+        return withTag(tenants.get(id));
     }
 
-    /** Suspend: the tenant becomes read-only (FR-001-5, plan D6). Synchronous, so 200 with the tenant. */
+    /**
+     * Suspend: the tenant becomes read-only (FR-001-5, plan D6). Synchronous, so 200 with the tenant. With
+     * {@code If-Match}, only if the tenant is unchanged since it was read: else 412 and nothing changes.
+     */
     @PostMapping("/{id}:suspend")
     @RequiresPermission(Permission.TENANT_SUSPEND)
-    public TenantDetailResponse suspend(@PathVariable UUID id, @Valid @RequestBody StatusChangeRequest request) {
-        return toResponse(tenants.suspend(id, request.reason()));
+    @ApiResponse(responseCode = "200", description = "The suspended tenant", headers = @Header(name = "ETag",
+            description = "New version of the tenant", schema = @Schema(type = "string")))
+    @ApiResponse(responseCode = "412", description = "If-Match does not match the tenant's current version; nothing changed",
+            content = @Content(mediaType = "application/problem+json"))
+    public ResponseEntity<TenantDetailResponse> suspend(@PathVariable UUID id,
+            @Parameter(description = "ETag from GET /tenants/{id}; optional") @RequestHeader(name = "If-Match", required = false) String ifMatch,
+            @Valid @RequestBody StatusChangeRequest request) {
+        return withTag(tenants.suspend(id, request.reason(), EntityTags.expectedVersion(ifMatch)));
     }
 
-    /** Reactivate: writes are allowed again (FR-001-6). */
+    /** Reactivate: writes are allowed again (FR-001-6). {@code If-Match} as for suspend. */
     @PostMapping("/{id}:reactivate")
     @RequiresPermission(Permission.TENANT_REACTIVATE)
-    public TenantDetailResponse reactivate(@PathVariable UUID id, @Valid @RequestBody StatusChangeRequest request) {
-        return toResponse(tenants.reactivate(id, request.reason()));
+    @ApiResponse(responseCode = "200", description = "The reactivated tenant", headers = @Header(name = "ETag",
+            description = "New version of the tenant", schema = @Schema(type = "string")))
+    @ApiResponse(responseCode = "412", description = "If-Match does not match the tenant's current version; nothing changed",
+            content = @Content(mediaType = "application/problem+json"))
+    public ResponseEntity<TenantDetailResponse> reactivate(@PathVariable UUID id,
+            @Parameter(description = "ETag from GET /tenants/{id}; optional") @RequestHeader(name = "If-Match", required = false) String ifMatch,
+            @Valid @RequestBody StatusChangeRequest request) {
+        return withTag(tenants.reactivate(id, request.reason(), EntityTags.expectedVersion(ifMatch)));
+    }
+
+    private static ResponseEntity<TenantDetailResponse> withTag(TenantDetails tenant) {
+        return ResponseEntity.ok().eTag(EntityTags.of(tenant.version())).body(toResponse(tenant));
     }
 
     private static TenantDetailResponse toResponse(TenantDetails t) {

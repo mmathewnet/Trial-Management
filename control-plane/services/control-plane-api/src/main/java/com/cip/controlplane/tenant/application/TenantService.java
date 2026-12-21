@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalLong;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -24,6 +25,7 @@ import com.cip.controlplane.job.application.JobLookup;
 import com.cip.controlplane.job.application.JobQueue;
 import com.cip.controlplane.job.application.JobType;
 import com.cip.controlplane.shared.paging.PageCursor;
+import com.cip.controlplane.shared.web.EntityTags;
 import com.cip.controlplane.shared.error.ApiProblemException;
 import com.cip.controlplane.shared.error.FieldError;
 import com.cip.controlplane.shared.error.ProblemType;
@@ -162,12 +164,25 @@ public class TenantService {
 
     /** {@code ACTIVE → SUSPENDED}: the tenant becomes read-only in the data plane (FR-001-5). */
     public TenantDetails suspend(UUID id, String reason) {
-        return changeStatus(id, TenantStatus.ACTIVE, TenantStatus.SUSPENDED, reason, "tenant.suspend");
+        return suspend(id, reason, OptionalLong.empty());
+    }
+
+    /**
+     * As {@link #suspend(UUID, String)}, only if the tenant is still at {@code expectedVersion} (spec 010 D8): else
+     * 412 {@code precondition-failed} and nothing changes.
+     */
+    public TenantDetails suspend(UUID id, String reason, OptionalLong expectedVersion) {
+        return changeStatus(id, TenantStatus.ACTIVE, TenantStatus.SUSPENDED, reason, "tenant.suspend", expectedVersion);
     }
 
     /** {@code SUSPENDED → ACTIVE}: writes are allowed again (FR-001-6). */
     public TenantDetails reactivate(UUID id, String reason) {
-        return changeStatus(id, TenantStatus.SUSPENDED, TenantStatus.ACTIVE, reason, "tenant.reactivate");
+        return reactivate(id, reason, OptionalLong.empty());
+    }
+
+    /** As {@link #reactivate(UUID, String)}, with the version check of {@link #suspend(UUID, String, OptionalLong)}. */
+    public TenantDetails reactivate(UUID id, String reason, OptionalLong expectedVersion) {
+        return changeStatus(id, TenantStatus.SUSPENDED, TenantStatus.ACTIVE, reason, "tenant.reactivate", expectedVersion);
     }
 
     /** For spec 002: provisioning starts, or restarts after a failure. */
@@ -194,11 +209,20 @@ public class TenantService {
      */
     private TenantDetails changeStatus(UUID id, TenantStatus expectedFrom, TenantStatus target, String reason,
             String action) {
+        return changeStatus(id, expectedFrom, target, reason, action, OptionalLong.empty());
+    }
+
+    private TenantDetails changeStatus(UUID id, TenantStatus expectedFrom, TenantStatus target, String reason,
+            String action, OptionalLong expectedVersion) {
         String actor = currentActor.get().id();
         telemetry.tagTenant(id);
         try {
             return transaction.execute(status -> {
                 Tenant tenant = tenants.lockForUpdate(id).orElseThrow(ResourceNotFoundException::new);
+                // Checked under the row lock, before anything is written: a stale version changes nothing.
+                if (expectedVersion.isPresent() && expectedVersion.getAsLong() != tenant.version()) {
+                    throw EntityTags.preconditionFailed();
+                }
                 Map<String, Object> before = snapshot(tenant);
                 StatusChange change = expectedFrom == null
                         ? tenant.transitionTo(target, reason, actor, clock.instant())
@@ -208,7 +232,8 @@ public class TenantService {
                 audit.record(new AuditEntry(action, "tenant/" + id, id, before, snapshot(tenant), AuditResult.SUCCESS));
                 telemetry.transition(change.from().name(), change.to().name());
                 LOG.info("Tenant {} changed from {} to {}", id, change.from(), change.to());
-                return details(tenant);
+                // The repository incremented the version on save.
+                return details(tenant, tenant.version() + 1);
             });
         } catch (InvalidTransitionException refused) {
             separateTransaction.executeWithoutResult(status -> audit.record(new AuditEntry(action, "tenant/" + id, id,
@@ -223,9 +248,13 @@ public class TenantService {
     }
 
     private TenantDetails details(Tenant tenant) {
+        return details(tenant, tenant.version());
+    }
+
+    private TenantDetails details(Tenant tenant, long version) {
         return new TenantDetails(tenant.id(), tenant.slug().value(), tenant.displayName(), tenant.planCode(),
                 tenant.status().name(), tenant.slug().subdomain(), tenant.firstAdminEmail(), tenant.createdAt(),
-                tenant.updatedAt(), jobLookup.currentJob(tenant.id()).orElse(null));
+                tenant.updatedAt(), jobLookup.currentJob(tenant.id()).orElse(null), version);
     }
 
     /**
