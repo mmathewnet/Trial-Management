@@ -1,7 +1,7 @@
 # 010 Platform Admin Console and control-plane API (v1) — Tasks
 
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md) · **Tests:** [test-spec.md](test-spec.md)
-**Status:** Proposed, for review · **Date:** 2026-12-21
+**Status:** Approved 21 Dec 2026 · **Date:** 2026-12-21
 
 Tasks run in order; each is a single pull request `010-Tnn: <title>`, tests first. Definition of done as for specs 001–003; for tasks with TypeScript code also `npm --prefix apps run verify` (type check, tests, audit) passes.
 

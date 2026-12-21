@@ -1,7 +1,7 @@
 # 010 Platform Admin Console and control-plane API (v1) — Test specification
 
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md) · **Tasks:** [tasks.md](tasks.md)
-**Status:** Proposed, for review · **Date:** 2026-12-21
+**Status:** Approved 21 Dec 2026 · **Date:** 2026-12-21
 
 Every automated test for the v1 scope of spec 010, written before the code (constitution 7.1). Each v1 acceptance criterion has one acceptance test, numbered after it (TS-010-02, -04, -05); v2 criteria (AC-010-1, -3, -6) get their tests with v2.
 
