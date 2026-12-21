@@ -303,9 +303,11 @@ describe("browser security", () => {
       const csp = response.headers["content-security-policy"] as string;
       expect(csp, url).toContain("default-src 'self'");
       expect(csp).toContain("frame-ancestors 'none'");
+      // Sign-out redirects the form to Keycloak: its origin, and only it, besides the console's own.
+      expect(csp).toContain(`form-action 'self' ${new URL(provider.issuer).origin};`);
       expect(csp).not.toContain("unsafe-inline");
       expect(response.headers["strict-transport-security"]).toContain("max-age=");
-      expect(response.headers["referrer-policy"]).toBe("no-referrer");
+      expect(response.headers["referrer-policy"]).toBe("same-origin");
       expect(response.headers["x-content-type-options"]).toBe("nosniff");
     }
   });
@@ -362,6 +364,29 @@ describe("browser security", () => {
     expect(response.statusCode).toBe(200);
     expect(JSON.parse(response.body)).toEqual({ status: "UP" });
     expect(response.body).not.toContain(provider.issuer);
+  });
+});
+
+describe("static console", () => {
+  test("010-T09 deep links get index.html; a missing asset gets 404, never the HTML page (found by the smoke test)", async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const dir = mkdtempSync(join(tmpdir(), "console-"));
+    mkdirSync(join(dir, "assets"));
+    writeFileSync(join(dir, "index.html"), "<!doctype html><title>console</title>");
+    writeFileSync(join(dir, "assets", "app-1.js"), "console.log(1)");
+    const withConsole = await buildServer({ ...config(), staticDir: dir }, { logStream: new LogCapture() });
+
+    const deep = await withConsole.inject({ method: "GET", url: "/tenants/42?tab=jobs" });
+    expect(deep.statusCode).toBe(200);
+    expect(deep.headers["content-type"]).toContain("text/html");
+    const asset = await withConsole.inject({ method: "GET", url: "/assets/app-1.js" });
+    expect(asset.statusCode).toBe(200);
+    expect(asset.headers["content-type"]).toContain("javascript");
+    const missing = await withConsole.inject({ method: "GET", url: "/assets/app-2.js" });
+    expect(missing.statusCode).toBe(404);
+    expect(missing.headers["content-type"]).toContain("application/problem+json");
+    await withConsole.close();
   });
 });
 

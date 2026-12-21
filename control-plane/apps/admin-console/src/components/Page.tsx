@@ -17,16 +17,19 @@ export function resetFocusOnNavigation(): void {
  */
 export function Page({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null);
+  const section = useRef<HTMLElement>(null);
   useEffect(() => {
     document.title = `${title} · Platform Admin Console`;
     if (firstPage) {
       firstPage = false;
-    } else {
+    } else if (!(section.current?.contains(document.activeElement) ?? false)) {
+      // Never take focus from a field the user is already in (found by the smoke test: input typed right after
+      // navigating was lost when focus moved to the heading).
       heading.current?.focus();
     }
   }, [title]);
   return (
-    <section aria-labelledby="page-heading">
+    <section ref={section} aria-labelledby="page-heading">
       <div className="page-header">
         <h1 id="page-heading" ref={heading} tabIndex={-1}>
           {title}

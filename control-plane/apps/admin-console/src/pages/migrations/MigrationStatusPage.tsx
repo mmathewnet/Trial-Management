@@ -108,11 +108,11 @@ export function MigrationStatusPage() {
       <form role="search" aria-label="Filter tenants by version" className="filters" onSubmit={filter}>
         <label>
           Version
-          <input type="number" min={1} value={draft.version} onChange={(e) => setDraft({ ...draft, version: e.target.value })} />
+          <input type="number" min={1} value={draft.version} onChange={(e) => { const value = e.target.value; setDraft((current) => ({ ...current, version: value })); }} />
         </label>
         <label>
           Status
-          <select value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value })}>
+          <select value={draft.status} onChange={(e) => { const value = e.target.value; setDraft((current) => ({ ...current, status: value })); }}>
             <option value="">Any</option>
             {MIGRATION_STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -203,7 +203,7 @@ function StartWaveDialog({ latestVersion, onClose }: { latestVersion: number; on
         min={1}
         value={values[name]}
         {...(hint === undefined ? {} : { "aria-describedby": `wave-${name}-hint` })}
-        onChange={(e) => setValues({ ...values, [name]: e.target.value })}
+        onChange={(e) => { const value = e.target.value; setValues((current) => ({ ...current, [name]: value })); }}
       />
     </div>
   );

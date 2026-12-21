@@ -99,7 +99,7 @@ export function CreateTenantPage() {
         aria-describedby={[input.hint !== undefined ? `hint-${name}` : "", errors[name] !== undefined ? `error-${name}` : ""].filter((s) => s !== "").join(" ") || undefined}
         {...(input.list === undefined ? {} : { list: input.list })}
         {...(input.autoComplete === undefined ? {} : { autoComplete: input.autoComplete })}
-        onChange={(e) => setValues({ ...values, [name]: e.target.value })}
+        onChange={(e) => { const value = e.target.value; setValues((current) => ({ ...current, [name]: value })); }}
       />
       {errors[name] !== undefined && (
         <p id={`error-${name}`} className="field-error">

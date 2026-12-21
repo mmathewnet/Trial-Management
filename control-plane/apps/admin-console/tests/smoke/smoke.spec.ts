@@ -87,6 +87,8 @@ test("TS-010-60 a new operator signs in with password and TOTP, creates a tenant
   await expect(page.getByText("Smoke Operator")).toBeVisible();
 
   await page.getByRole("link", { name: "Create tenant" }).click();
+  // The page is ready once its heading has focus (fills faster than a navigation finishes can be lost).
+  await expect(page.getByRole("heading", { level: 1, name: "Create tenant" })).toBeFocused();
   await page.getByLabel("Slug").fill(SLUG);
   await page.getByLabel("Name", { exact: true }).fill(`Smoke ${RUN}`);
   await page.getByLabel("First admin's email").fill(`admin@${SLUG}.example.test`);

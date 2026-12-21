@@ -43,11 +43,11 @@ export function TenantListPage() {
       <form role="search" aria-label="Find tenants" className="filters" onSubmit={search}>
         <label>
           Name or slug
-          <input type="search" value={draft.query} maxLength={100} onChange={(e) => setDraft({ ...draft, query: e.target.value })} />
+          <input type="search" value={draft.query} maxLength={100} onChange={(e) => { const value = e.target.value; setDraft((current) => ({ ...current, query: value })); }} />
         </label>
         <label>
           Status
-          <select value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value })}>
+          <select value={draft.status} onChange={(e) => { const value = e.target.value; setDraft((current) => ({ ...current, status: value })); }}>
             <option value="">Any</option>
             {TENANT_STATUSES.map((s) => (
               <option key={s} value={s}>

@@ -114,3 +114,20 @@ test("TS-010-46 keyboard only: suspend with the dialog; focus moves in and back"
 
   await expect(dialog).toBeHidden();
 });
+
+// Found by the smoke test: fields filled in quick succession lost earlier values (handlers copied stale state). The
+// page is ready once its heading has focus; filling faster than React finishes a navigation is not a user scenario.
+test("TS-010-46 fields filled in quick succession all keep their values", async ({ page }) => {
+  for (let run = 0; run < 5; run++) {
+    await page.goto("/tenants");
+    await expect(page.getByRole("heading", { level: 1, name: "Tenants" })).toBeVisible();
+
+    await page.getByRole("link", { name: "Create tenant" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Create tenant" })).toBeFocused();
+    await page.getByLabel("Slug").fill("taken-labs");
+    await page.getByLabel("Name", { exact: true }).fill("Taken");
+    await page.getByLabel("First admin's email").fill("a@taken.example");
+
+    await expect(page.getByLabel("Slug")).toHaveValue("taken-labs");
+  }
+});

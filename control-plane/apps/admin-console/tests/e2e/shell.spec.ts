@@ -67,3 +67,13 @@ test("TS-010-05 navigation marks the current page", async ({ page }) => {
 
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Jobs" })).toHaveAttribute("aria-current", "page");
 });
+
+test("TS-010-27 the sign-out form passes the BFF's Origin check in a real browser (found by the smoke test)", async ({ page }) => {
+  await signInAs(page, "admin");
+  await page.goto("/operator");
+  await expect(page.getByRole("heading", { level: 1, name: "Operator" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+
+  await expect(page.getByRole("heading", { level: 1, name: "Signed out" })).toBeVisible();
+});

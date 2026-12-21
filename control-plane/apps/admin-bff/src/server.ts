@@ -18,7 +18,7 @@ import {
 } from "./cookies.js";
 import { Oidc, type Tokens } from "./oidc.js";
 import { seal, unseal } from "./seal.js";
-import { SECURITY_HEADERS } from "./security-headers.js";
+import { securityHeaders } from "./security-headers.js";
 
 // Backend-for-frontend of the Platform Admin Console (spec 010 FR-010-4, plan D3, D4, D12): operator sign-in with
 // PKCE, tokens in an encrypted HTTP-only cookie, /api/v1/* forwarded to the control-plane API with the operator's
@@ -92,8 +92,9 @@ export async function buildServer(config: BffConfig, options: ServerOptions = {}
     return undefined;
   });
 
+  const headers = securityHeaders(config.issuer.origin);
   app.addHook("onSend", async (_request, reply, payload) => {
-    for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    for (const [name, value] of Object.entries(headers)) {
       reply.header(name, value);
     }
     return payload;
@@ -177,9 +178,12 @@ export async function buildServer(config: BffConfig, options: ServerOptions = {}
 
   if (config.staticDir !== undefined && existsSync(config.staticDir)) {
     await app.register(fastifyStatic, { root: config.staticDir, index: ["index.html"], wildcard: false });
-    // Client-side routes (deep links) get the console's index page.
+    // Client-side routes (deep links) get the console's index page; a missing file (a path with an extension, such as
+    // a stale /assets/... after a release) gets 404, never the HTML page in its place.
     app.setNotFoundHandler((request, reply) =>
-      request.method === "GET" ? reply.type("text/html").sendFile("index.html") : problem(reply, 404, "not-found", "Resource not found", "No such endpoint."),
+      request.method === "GET" && !/\.[A-Za-z0-9]+$/.test(request.url.split("?")[0] ?? "")
+        ? reply.type("text/html").sendFile("index.html")
+        : problem(reply, 404, "not-found", "Resource not found", "No such file."),
     );
   }
 

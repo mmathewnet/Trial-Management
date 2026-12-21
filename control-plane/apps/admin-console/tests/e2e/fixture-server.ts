@@ -6,7 +6,7 @@ import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { SECURITY_HEADERS } from "../../../admin-bff/src/security-headers.ts";
+import { securityHeaders } from "../../../admin-bff/src/security-headers.ts";
 import {
   HISTORY, IDENTITY, JOB_ID, JOB_LIST, MIGRATION_STATUS, NO_PERMISSION, PLATFORM_ADMIN, PLATFORM_SUPPORT, SUMMARIES,
   TENANT_BY_STATUS, WAVE_BY_STATUS, job, tenant, wave,
@@ -23,8 +23,12 @@ function userOf(cookie: string | undefined): (typeof USERS)[keyof typeof USERS] 
   return USERS[name ?? "admin"] ?? PLATFORM_ADMIN;
 }
 
+/** A stand-in for Keycloak on another origin (localhost, the console being 127.0.0.1), as in the real sign-out. */
+const IDENTITY_PROVIDER = `http://localhost:${PORT}`;
+const HEADERS = securityHeaders(IDENTITY_PROVIDER);
+
 const server = createServer(async (request, response) => {
-  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+  for (const [name, value] of Object.entries(HEADERS)) {
     response.setHeader(name, value);
   }
   const url = new URL(request.url ?? "/", `http://localhost:${PORT}`);
@@ -101,6 +105,20 @@ const server = createServer(async (request, response) => {
   }
   if (url.pathname.startsWith("/api/")) {
     return json(404, { type: "/problems/not-found", title: "Resource not found", status: 404, detail: "No fixture for this call." });
+  }
+  // As the BFF (CSRF, plan D12): sign-out must come from the console's own origin. A browser sends "Origin: null" if
+  // the referrer policy forbids it, so this catches a policy that breaks the sign-out form.
+  if (url.pathname === "/auth/logout" && request.method === "POST" && request.headers.origin !== `http://127.0.0.1:${PORT}`) {
+    return json(403, { type: "/problems/forbidden", title: "Not allowed", status: 403 });
+  }
+  if (url.pathname === "/auth/logout") {
+    // As the BFF: to the identity provider's end-session page (another origin), which sends the browser back.
+    response.writeHead(303, { location: `${IDENTITY_PROVIDER}/fake-idp/logout` });
+    return response.end();
+  }
+  if (url.pathname === "/fake-idp/logout") {
+    response.writeHead(302, { location: `http://127.0.0.1:${PORT}/signed-out` });
+    return response.end();
   }
   if (url.pathname.startsWith("/auth/")) {
     response.writeHead(302, { location: "/signed-out" });

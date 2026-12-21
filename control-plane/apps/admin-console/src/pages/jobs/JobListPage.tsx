@@ -28,7 +28,7 @@ export function JobListPage() {
       <form role="search" aria-label="Filter jobs" className="filters" onSubmit={filter}>
         <label>
           Type
-          <select value={draft.type} onChange={(e) => setDraft({ ...draft, type: e.target.value })}>
+          <select value={draft.type} onChange={(e) => { const value = e.target.value; setDraft((current) => ({ ...current, type: value })); }}>
             <option value="">Any</option>
             {JOB_TYPES.map((t) => (
               <option key={t} value={t}>
@@ -39,7 +39,7 @@ export function JobListPage() {
         </label>
         <label>
           Status
-          <select value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value })}>
+          <select value={draft.status} onChange={(e) => { const value = e.target.value; setDraft((current) => ({ ...current, status: value })); }}>
             <option value="">Any</option>
             {JOB_STATUSES.map((s) => (
               <option key={s} value={s}>
