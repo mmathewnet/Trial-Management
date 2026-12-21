@@ -77,12 +77,12 @@ paths:
           type: string
           format: uuid
       responses:
-        "200":
+        "202":
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/JobDetails"
-          description: OK
+          description: Job queued again from its failed step
       tags:
       - job-controller
   /api/v1/me:
@@ -140,12 +140,12 @@ paths:
               $ref: "#/components/schemas/StartWaveRequest"
         required: true
       responses:
-        "200":
+        "202":
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/WaveView"
-          description: OK
+          description: Wave started; its tenants migrate in batches
       tags:
       - migration-controller
   /api/v1/migrations/waves/{id}:
@@ -342,12 +342,12 @@ paths:
           type: string
           format: uuid
       responses:
-        "200":
+        "202":
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/JobDetails"
-          description: OK
+          description: Repair job queued
       tags:
       - identity-controller
   /api/v1/tenants/{id}/users/{userId}:reset-credentials:
@@ -367,8 +367,8 @@ paths:
           type: string
           format: uuid
       responses:
-        "200":
-          description: OK
+        "202":
+          description: Password reset email requested
       tags:
       - identity-controller
   /api/v1/tenants/{id}:reactivate:

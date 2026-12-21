@@ -567,8 +567,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Job queued again from its failed step */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -636,8 +636,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Wave started; its tenants migrate in batches */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -845,8 +845,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Repair job queued */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -868,8 +868,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Password reset email requested */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };

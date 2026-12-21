@@ -3,6 +3,8 @@ package com.cip.controlplane.job.api;
 import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
+
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -56,6 +58,7 @@ public class JobController {
 
     /** Retry a failed job from its failed step. */
     @PostMapping("/api/v1/jobs/{id}:retry")
+    @ApiResponse(responseCode = "202", description = "Job queued again from its failed step")
     @RequiresPermission(Permission.JOB_RETRY)
     public ResponseEntity<JobDetails> retry(@PathVariable UUID id) {
         return ResponseEntity.accepted().body(administration.retry(id));

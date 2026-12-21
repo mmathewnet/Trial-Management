@@ -3,6 +3,8 @@ package com.cip.controlplane.migration.api;
 import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
+
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -44,6 +46,7 @@ public class MigrationController {
     }
 
     @PostMapping("/waves")
+    @ApiResponse(responseCode = "202", description = "Wave started; its tenants migrate in batches")
     @RequiresPermission(Permission.MIGRATION_WRITE)
     public ResponseEntity<WaveView> start(@Valid @RequestBody StartWaveRequest request) {
         return ResponseEntity.accepted().body(waves.start(request.targetVersion(), request.batchSize(), request.parallelism()));

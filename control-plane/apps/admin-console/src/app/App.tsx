@@ -1,7 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 
-import { ComingPage } from "../pages/ComingPage";
+import { JobDetailPage } from "../pages/jobs/JobDetailPage";
+import { JobListPage } from "../pages/jobs/JobListPage";
+import { MigrationStatusPage } from "../pages/migrations/MigrationStatusPage";
+import { WaveDetailPage } from "../pages/migrations/WaveDetailPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { OperatorPage } from "../pages/OperatorPage";
 import { SignedOutPage } from "../pages/SignedOutPage";
@@ -28,8 +31,10 @@ export function AppRoutes() {
         <Route path="/tenants" element={<TenantListPage />} />
         <Route path="/tenants/new" element={<CreateTenantPage />} />
         <Route path="/tenants/:id" element={<TenantDetailPage />} />
-        <Route path="/jobs/*" element={<ComingPage title="Jobs" />} />
-        <Route path="/migrations/*" element={<ComingPage title="Migrations" />} />
+        <Route path="/jobs" element={<JobListPage />} />
+        <Route path="/jobs/:id" element={<JobDetailPage />} />
+        <Route path="/migrations" element={<MigrationStatusPage />} />
+        <Route path="/migrations/waves/:id" element={<WaveDetailPage />} />
         <Route path="/operator" element={<OperatorPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

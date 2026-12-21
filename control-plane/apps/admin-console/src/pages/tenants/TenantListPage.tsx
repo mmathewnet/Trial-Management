@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 
 import { TENANT_STATUSES, useTenantList } from "../../api/tenants";
 import { Can } from "../../app/session";
+import { CursorPager, filterParams, useCursorPaging } from "../../components/CursorPager";
 import { DateTime } from "../../components/DateTime";
 import { Page } from "../../components/Page";
 import { ProblemMessage } from "../../components/ProblemMessage";
@@ -10,32 +11,19 @@ import { StatusBadge } from "../../components/StatusBadge";
 
 /**
  * Tenant list (plan D11, TS-010-45): search and status filter live in the URL, so a filtered list is a link; cursor
- * paging keeps the cursors of earlier pages in the URL ("trail") to go back.
+ * paging as in useCursorPaging.
  */
 export function TenantListPage() {
   const [params, setParams] = useSearchParams();
   const query = params.get("q") ?? "";
   const status = params.get("status") ?? "";
-  const after = params.get("after") ?? "";
-  const trail = (params.get("trail") ?? "").split(",").filter((c) => c !== "");
+  const paging = useCursorPaging();
   const [draft, setDraft] = useState({ query, status });
-  const list = useTenantList({ query, status, after });
+  const list = useTenantList({ query, status, after: paging.after });
 
   const search = (event: FormEvent) => {
     event.preventDefault();
-    const next = new URLSearchParams();
-    if (draft.query.trim() !== "") next.set("q", draft.query.trim());
-    if (draft.status !== "") next.set("status", draft.status);
-    setParams(next);
-  };
-
-  const page = (cursor: string | undefined, newTrail: string[]) => {
-    const next = new URLSearchParams(params);
-    if (cursor) next.set("after", cursor);
-    else next.delete("after");
-    if (newTrail.length > 0) next.set("trail", newTrail.join(","));
-    else next.delete("trail");
-    setParams(next);
+    setParams(filterParams({ q: draft.query, status: draft.status }));
   };
 
   const items = list.data?.items ?? [];
@@ -107,18 +95,7 @@ export function TenantListPage() {
           </tbody>
         </table>
       )}
-      <nav aria-label="Pages" className="pager">
-        {trail.length > 0 || after !== "" ? (
-          <button type="button" className="button-secondary" onClick={() => page(trail.at(-1), trail.slice(0, -1))}>
-            Previous page
-          </button>
-        ) : null}
-        {nextCursor ? (
-          <button type="button" className="button-secondary" onClick={() => page(nextCursor, after !== "" ? [...trail, after] : trail)}>
-            Next page
-          </button>
-        ) : null}
-      </nav>
+      <CursorPager paging={paging} nextCursor={nextCursor} />
     </Page>
   );
 }

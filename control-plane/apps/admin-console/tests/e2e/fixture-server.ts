@@ -8,7 +8,8 @@ import { fileURLToPath } from "node:url";
 
 import { SECURITY_HEADERS } from "../../../admin-bff/src/security-headers.ts";
 import {
-  HISTORY, IDENTITY, JOB_ID, NO_PERMISSION, PLATFORM_ADMIN, PLATFORM_SUPPORT, SUMMARIES, TENANT_BY_STATUS, job, tenant,
+  HISTORY, IDENTITY, JOB_ID, JOB_LIST, MIGRATION_STATUS, NO_PERMISSION, PLATFORM_ADMIN, PLATFORM_SUPPORT, SUMMARIES,
+  TENANT_BY_STATUS, WAVE_BY_STATUS, job, tenant, wave,
 } from "../../src/test/fixtures.ts";
 
 const PORT = Number(process.env["FIXTURE_PORT"] ?? "4173");
@@ -76,10 +77,27 @@ const server = createServer(async (request, response) => {
     return json(200, tenant(sub === ":suspend" ? "SUSPENDED" : "ACTIVE", id));
   }
   if (url.pathname === "/api/v1/jobs") {
-    return json(200, { items: [{ ...job("SUCCEEDED"), steps: undefined }], page: {} });
+    return json(200, JOB_LIST);
+  }
+  if (url.pathname === `/api/v1/jobs/${JOB_ID}:retry` && request.method === "POST") {
+    return json(202, job("QUEUED"));
   }
   if (url.pathname.startsWith("/api/v1/jobs/")) {
-    return json(200, job("SUCCEEDED"));
+    return json(200, job("FAILED"));
+  }
+  if (url.pathname === "/api/v1/migrations/status") {
+    return json(200, MIGRATION_STATUS);
+  }
+  if (url.pathname === "/api/v1/migrations/waves" && request.method === "POST") {
+    return json(202, wave("RUNNING"));
+  }
+  const wavePath = /^\/api\/v1\/migrations\/waves\/([0-9a-f-]{36})(:pause|:resume)?$/.exec(url.pathname);
+  if (wavePath !== null) {
+    const status = Object.entries(WAVE_BY_STATUS).find(([, value]) => value === wavePath[1])?.[0];
+    if (status === undefined) return json(404, { type: "/problems/not-found", title: "Resource not found", status: 404 });
+    if (wavePath[2] === ":pause") return json(200, { ...wave("PAUSED"), id: wavePath[1] });
+    if (wavePath[2] === ":resume") return json(200, { ...wave("RUNNING"), id: wavePath[1] });
+    return json(200, { ...wave(status), id: wavePath[1] });
   }
   if (url.pathname.startsWith("/api/")) {
     return json(404, { type: "/problems/not-found", title: "Resource not found", status: 404, detail: "No fixture for this call." });
