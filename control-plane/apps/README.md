@@ -17,3 +17,9 @@ npm run generate:api   # after regenerating services/control-plane-api/openapi.y
 The console calls the API only through `admin-console/src/api/client.ts`, typed from `openapi.yaml` (generated into `src/api/schema.d.ts`, committed). `npm run verify` fails if those types are older than `openapi.yaml` (TS-010-02).
 
 TypeScript is pinned to 5.9: `openapi-typescript` uses the TypeScript 5 compiler API.
+
+## BFF
+
+`admin-bff` needs `CP_BFF_PUBLIC_URL`, `CP_BFF_ISSUER`, `CP_BFF_CLIENT_ID`, `CP_BFF_CLIENT_SECRET`, `CP_BFF_SESSION_KEY` and `CP_API_URL` (see `../.env.example`); optional `CP_BFF_STATIC_DIR` (the built console) and `PORT` (3000). Plain `http` is accepted only for an issuer on `localhost`.
+
+Routes: `GET /auth/login`, `GET /auth/callback`, `POST /auth/logout`, `/api/v1/*` forwarded unchanged to the API with the operator's access token, `GET /healthz`, and the console's files. Its tests run against a fake OIDC provider and a fake API (`admin-bff/tests/fakes.ts`).

@@ -3,13 +3,19 @@
   "private": true,
   "description": "Backend-for-frontend of the Platform Admin Console (spec 010 FR-010-4): sign-in sessions and forwarding only, no business logic, no database (ADR-012).",
   "type": "module",
-  "main": "dist/server.js",
+  "main": "dist/main.js",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests",
-    "build": "tsc -p tsconfig.build.json"
+    "test": "vitest run",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js"
   },
   "devDependencies": {
     "@types/node": "26.6.12"
+  },
+  "dependencies": {
+    "@fastify/static": "11.0.0",
+    "fastify": "5.12.10",
+    "openid-client": "6.9.1"
   }
 }
