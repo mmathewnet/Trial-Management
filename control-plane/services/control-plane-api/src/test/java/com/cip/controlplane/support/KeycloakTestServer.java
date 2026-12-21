@@ -191,18 +191,30 @@ public final class KeycloakTestServer {
      * {@code data-plane-web} has direct grants off). Returns an access token.
      */
     public static String signInAsFirstAdmin(String realm, String email) {
-        String userId = adminGet("/admin/realms/" + realm + "/users?exact=true&email=" + email).get(0).get("id").asString();
-        String password = randomSecret();
-        admin("PUT", "/admin/realms/" + realm + "/users/" + userId + "/reset-password",
-                Map.of("type", "password", "value", password, "temporary", false));
-        admin("PUT", "/admin/realms/" + realm + "/users/" + userId,
-                Map.of("requiredActions", List.of(), "firstName", "First", "lastName", "Admin"));
-        if (adminGet("/admin/realms/" + realm + "/clients?clientId=" + TEST_CLIENT).isEmpty()) {
-            createClient(realm, Map.of("clientId", TEST_CLIENT, "publicClient", true, "directAccessGrantsEnabled", true,
-                    "standardFlowEnabled", false, "defaultClientScopes", List.of("basic", "tenant")));
-        }
-        return token(realm, Map.of("grant_type", "password", "client_id", TEST_CLIENT, "username", email,
-                "password", password, "scope", "openid"));
+        return firstAdminSignIn(realm, email).access();
+    }
+
+    /**
+     * Like {@link #signInAsFirstAdmin}, returning access and refresh token. The password is set once per realm and
+     * user; later calls sign in again with it, as a returning user would.
+     */
+    public static Tokens firstAdminSignIn(String realm, String email) {
+        String password = USER_PASSWORDS.computeIfAbsent(realm + "/" + email, key -> {
+            String userId = adminGet("/admin/realms/" + realm + "/users?exact=true&email=" + email).get(0).get("id").asString();
+            String secret = randomSecret();
+            admin("PUT", "/admin/realms/" + realm + "/users/" + userId + "/reset-password",
+                    Map.of("type", "password", "value", secret, "temporary", false));
+            admin("PUT", "/admin/realms/" + realm + "/users/" + userId,
+                    Map.of("requiredActions", List.of(), "firstName", "First", "lastName", "Admin"));
+            if (adminGet("/admin/realms/" + realm + "/clients?clientId=" + TEST_CLIENT).isEmpty()) {
+                createClient(realm, Map.of("clientId", TEST_CLIENT, "publicClient", true, "directAccessGrantsEnabled", true,
+                        "standardFlowEnabled", false, "defaultClientScopes", List.of("basic", "tenant")));
+            }
+            return secret;
+        });
+        JsonNode response = JSON.readTree(tokenResponse(realm, Map.of("grant_type", "password", "client_id", TEST_CLIENT,
+                "username", email, "password", password, "scope", "openid")).body());
+        return new Tokens(response.get("access_token").asString(), response.get("refresh_token").asString());
     }
 
     /** The {@code platform} realm file the container imported (the one deployed, {@code local/keycloak}). */
@@ -386,9 +398,16 @@ public final class KeycloakTestServer {
         }
     }
 
-    private static String randomSecret() {
+    /**
+     * Every secret the tests make starts with {@link #SECRET_MARKER}, so the log scan can find any that leaks
+     * (TS-003-36): Keycloak's admin password, {@code cp-identity}'s password, test users' passwords.
+     */
+    public static String randomSecret() {
         byte[] bytes = new byte[24];
         new SecureRandom().nextBytes(bytes);
-        return HexFormat.of().formatHex(bytes);
+        return SECRET_MARKER + HexFormat.of().formatHex(bytes);
     }
+
+    /** Keep in step with the log scan in build.gradle.kts. */
+    public static final String SECRET_MARKER = "tsecret";
 }

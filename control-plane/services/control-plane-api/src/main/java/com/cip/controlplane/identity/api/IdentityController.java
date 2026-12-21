@@ -28,7 +28,7 @@ public class IdentityController {
     }
 
     @GetMapping("/api/v1/tenants/{id}/identity")
-    @RequiresPermission(Permission.TENANT_READ)
+    @RequiresPermission(Permission.IDENTITY_READ)
     public IdentityStatus status(@PathVariable UUID id) {
         return identity.status(id);
     }

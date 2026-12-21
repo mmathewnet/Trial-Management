@@ -14,6 +14,7 @@ public enum Permission {
     JOB_RETRY("job:retry"),
     MIGRATION_READ("migration:read"),
     MIGRATION_WRITE("migration:write"),
+    IDENTITY_READ("identity:read"),
     IDENTITY_MANAGE("identity:manage");
 
     private final String code;

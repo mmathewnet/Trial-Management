@@ -19,6 +19,9 @@ import com.cip.controlplane.tenant.application.DirectoryEntry;
 import com.cip.controlplane.tenant.application.TenantDetails;
 import com.cip.controlplane.tenant.application.TenantService;
 
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+
 /**
  * A tenant's identity (spec 003, plan D5): its realm brought to the template with the first admin, and the one-time
  * invite. Both idempotent, so provisioning and the repair job can run them again.
@@ -34,9 +37,11 @@ public class TenantIdentityService {
     private final AuditRecorder audit;
     private final Clock clock;
     private final TransactionTemplate transaction;
+    private final MeterRegistry meters;
 
     public TenantIdentityService(TenantService tenants, RealmAdministration keycloak, TenantIdentityRepository identities,
-            AuditRecorder audit, Clock clock, PlatformTransactionManager transactionManager) {
+            AuditRecorder audit, Clock clock, PlatformTransactionManager transactionManager, MeterRegistry meters) {
+        this.meters = meters;
         this.tenants = tenants;
         this.keycloak = keycloak;
         this.identities = identities;
@@ -71,7 +76,7 @@ public class TenantIdentityService {
         if (identity.inviteSentAt() != null) {
             return;
         }
-        keycloak.sendInvite(realmOf(tenantId), identity.firstAdminUserId().toString());
+        sendInvite(realmOf(tenantId), identity.firstAdminUserId().toString());
         transaction.executeWithoutResult(status -> {
             identities.markInviteSent(tenantId, clock.instant());
             audit.record(new AuditEntry("identity.invite.send", "tenant/" + tenantId + "/first-admin", tenantId, null,
@@ -92,7 +97,7 @@ public class TenantIdentityService {
         if (keycloak.hasPassword(tenant.realm(), userId)) {
             return false;
         }
-        keycloak.sendInvite(tenant, userId);
+        sendInvite(tenant, userId);
         transaction.executeWithoutResult(status -> {
             identities.markInviteSent(tenantId, clock.instant());
             audit.record(new AuditEntry("identity.invite.send", "tenant/" + tenantId + "/first-admin", tenantId, null,
@@ -121,6 +126,22 @@ public class TenantIdentityService {
         transaction.executeWithoutResult(status -> audit.record(new AuditEntry("identity.reset-credentials",
                 "tenant/" + tenantId + "/user/" + userId, tenantId, null, null, AuditResult.SUCCESS)));
         LOG.info("Tenant {}: password reset sent to a user", tenantId);
+    }
+
+    /** Sends the invite and counts it in {@code cp.identity.invites{result}} (alert on {@code failed}, plan 003 section 12). */
+    private void sendInvite(TenantRealm tenant, String userId) {
+        try {
+            keycloak.sendInvite(tenant, userId);
+            invites("sent");
+        } catch (RuntimeException e) {
+            invites("failed");
+            throw e;
+        }
+    }
+
+    private void invites(String result) {
+        Counter.builder("cp.identity.invites").description("First-admin invites").tag("result", result).register(meters)
+                .increment();
     }
 
     private TenantRealm realmOf(UUID tenantId) {

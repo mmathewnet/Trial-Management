@@ -34,6 +34,8 @@ val scanTestLogs = tasks.register("scanTestLogs") {
         // TS-002-42: tenant schema and role names (tenant_<slug>, tenant_<slug>_rw), but not column or table names.
         val tenantName = Regex("""\btenant_[a-z0-9_]+""")
         val allowedNames = setOf("tenant_id", "tenant_schema_info", "tenant_schema_versions", "tenant_status_history")
+        // TS-003-36: every secret the tests make starts with "tsecret" (KeycloakTestServer.SECRET_MARKER).
+        val secret = Regex("""tsecret[0-9a-f]{8,}""")
         val logs = Regex("""<system-(out|err)><!\[CDATA\[(.*?)]]></system-\1>""", RegexOption.DOT_MATCHES_ALL)
         val findings = mutableListOf<String>()
         results.get().asFile.listFiles { f -> f.name.endsWith(".xml") }?.forEach { file ->
@@ -43,12 +45,15 @@ val scanTestLogs = tasks.register("scanTestLogs") {
                 jwt.findAll(text).forEach { findings += "${file.name}: token ${it.value.take(12)}..." }
                 tenantName.findAll(text).filter { it.value !in allowedNames }
                     .forEach { findings += "${file.name}: tenant schema or role name ${it.value}" }
+                if (secret.containsMatchIn(text)) {
+                    findings += "${file.name}: a test secret (Keycloak, cp-identity, SMTP or user password)"
+                }
             }
         }
         if (findings.isNotEmpty()) {
-            throw GradleException("TS-001-38 / TS-002-42 personal data, tokens or schema names in test logs:\n" + findings.distinct().take(20).joinToString("\n"))
+            throw GradleException("TS-001-38 / TS-002-42 / TS-003-36 personal data, tokens, schema names or secrets in test logs:\n" + findings.distinct().take(20).joinToString("\n"))
         }
-        logger.lifecycle("TS-001-38 / TS-002-42 log scan: no email address, token or tenant schema name in test logs")
+        logger.lifecycle("TS-001-38 / TS-002-42 / TS-003-36 log scan: no email address, token, tenant schema name or secret in test logs")
     }
 }
 

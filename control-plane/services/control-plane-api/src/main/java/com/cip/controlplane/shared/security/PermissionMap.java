@@ -15,8 +15,11 @@ public final class PermissionMap {
     static final Map<String, Set<Permission>> ROLES = Map.of(
             "platform-admin", EnumSet.of(Permission.TENANT_CREATE, Permission.TENANT_READ,
                     Permission.TENANT_SUSPEND, Permission.TENANT_REACTIVATE, Permission.JOB_READ, Permission.JOB_RETRY,
-                    Permission.MIGRATION_READ, Permission.MIGRATION_WRITE, Permission.IDENTITY_MANAGE),
-            "platform-support", EnumSet.of(Permission.TENANT_READ, Permission.JOB_READ, Permission.MIGRATION_READ));
+                    Permission.MIGRATION_READ, Permission.MIGRATION_WRITE, Permission.IDENTITY_READ,
+                    Permission.IDENTITY_MANAGE),
+            // identity:read is for operators only, never a machine client's scope (decided 20 Dec 2026, TS-003-37).
+            "platform-support", EnumSet.of(Permission.TENANT_READ, Permission.JOB_READ, Permission.MIGRATION_READ,
+                    Permission.IDENTITY_READ));
 
     /** Client scopes of the machine clients {@code crm-writer}, {@code crm-reader} and {@code dp-service}. */
     static final Map<String, Set<Permission>> SCOPES = Map.of(

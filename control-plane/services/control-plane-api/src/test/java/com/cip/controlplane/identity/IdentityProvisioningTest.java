@@ -51,6 +51,9 @@ class IdentityProvisioningTest extends KeycloakIntegrationTest {
     @Autowired
     private ProvisioningJob provisioning;
 
+    @Autowired
+    private io.micrometer.core.instrument.MeterRegistry meters;
+
     private final JsonMapper json = JsonMapper.builder().build();
 
     @BeforeEach
@@ -153,10 +156,13 @@ class IdentityProvisioningTest extends KeycloakIntegrationTest {
         await(() -> "1".equals(KeycloakTestServer.adminRead("/admin/realms/t-mail-labs").path("smtpServer").path("port").asString()),
                 "mail server changed");
         StepHandler activate = provisioning.steps().stream().filter(s -> s.name().equals("activate")).findFirst().orElseThrow();
+        double failedBefore = failedInvites();
 
         assertThatThrownBy(() -> activate.run(new JobContext(UUID.randomUUID(), "PROVISION", id, Map.of(), 1)))
                 .isInstanceOf(RuntimeException.class);
         assertThat(TestDb.value("SELECT invite_sent_at FROM control.tenant_identity WHERE tenant_id = '" + id + "'")).isNull();
+        // TS-003-40: failed invites are counted (alert on cp_identity_invites_total{result="failed"}).
+        assertThat(failedInvites()).isEqualTo(failedBefore + 1);
     }
 
     @Test
@@ -171,6 +177,11 @@ class IdentityProvisioningTest extends KeycloakIntegrationTest {
     }
 
     // ----- helpers -----
+
+    private double failedInvites() {
+        var counter = meters.find("cp.identity.invites").tag("result", "failed").counter();
+        return counter == null ? 0 : counter.count();
+    }
 
     private UUID provision(String slug, String email) {
         UUID id = tenantService.create(new CreateTenantCommand(slug, "Tenant " + slug, "growth", email)).tenantId();

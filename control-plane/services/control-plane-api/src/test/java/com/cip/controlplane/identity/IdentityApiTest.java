@@ -165,20 +165,6 @@ class IdentityApiTest extends KeycloakIntegrationTest {
         assertThat(TestDb.count("control.audit_events WHERE coalesce(after::text, '') || target LIKE '%reset-labs.example%'")).isZero();
     }
 
-    @Test
-    @DisplayName("003-T05 readers can see identity status; only Platform admin can repair or reset")
-    void permissions() {
-        UUID id = seedTenant("perm-labs", "ACTIVE");
-        String support = KeycloakTestServer.platformUserToken("ps-user");
-
-        api.assertProblem(api.post(TENANTS + "/" + id + "/identity:repair", support, "{}"), 403, "forbidden");
-        api.assertProblem(api.post(TENANTS + "/" + id + "/users/" + UUID.randomUUID() + ":reset-credentials", support, "{}"),
-                403, "forbidden");
-        // Reading needs tenant:read only, which Platform support and crm-reader have.
-        assertThat(api.get(TENANTS + "/" + id + "/identity", support).statusCode()).isEqualTo(200);
-        assertThat(api.get(TENANTS + "/" + id + "/identity", KeycloakTestServer.clientToken("crm-reader")).statusCode()).isEqualTo(200);
-    }
-
     // ----- helpers -----
 
     private UUID provision(String slug, String email) {

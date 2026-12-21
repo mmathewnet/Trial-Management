@@ -14,6 +14,11 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.tracing.Span;
+import io.micrometer.tracing.Tracer;
+
 import com.cip.controlplane.shared.security.SecurityProperties;
 
 import tools.jackson.databind.JsonNode;
@@ -32,16 +37,31 @@ public class KeycloakAdminClient {
     private final IdentityProperties properties;
     private final String baseUrl;
     private final Clock clock;
+    private final Tracer tracer;
+    private final MeterRegistry meters;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
     private final JsonMapper json = JsonMapper.builder().build();
 
     private String token;
     private Instant tokenRefreshAt = Instant.MIN;
 
-    public KeycloakAdminClient(IdentityProperties properties, SecurityProperties security, Clock clock) {
+    public KeycloakAdminClient(IdentityProperties properties, SecurityProperties security, Clock clock, Tracer tracer,
+            MeterRegistry meters) {
         this.properties = properties;
         this.baseUrl = security.keycloakUrl();
         this.clock = clock;
+        this.tracer = tracer;
+        this.meters = meters;
+    }
+
+    /**
+     * The path without realm name, ids or query, for spans, metrics and errors (plan 003 section 9): for example
+     * {@code /admin/realms/{realm}/users/{id}/role-mappings/realm}.
+     */
+    static String template(String path) {
+        return path.replaceAll("\\?.*$", "")
+                .replaceAll("^/admin/realms/[^/]+", "/admin/realms/{realm}")
+                .replaceAll("/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "/{id}");
     }
 
     /** A failed call: HTTP status and the path template, nothing from the response body. */
@@ -91,7 +111,29 @@ public class KeycloakAdminClient {
         return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20");
     }
 
+    /** One span {@code identity.keycloak} and one {@code cp.identity.calls} count per call (TS-003-40). */
+    @SuppressWarnings("try") // the scope only puts the span in context
     private HttpResponse<String> send(String method, String path, Object body) {
+        String template = template(path);
+        Span span = tracer.nextSpan().name("identity.keycloak").tag("http.method", method).tag("path", template).start();
+        String result = "failure";
+        try (Tracer.SpanInScope scope = tracer.withSpan(span)) {
+            HttpResponse<String> response = call(method, path, body);
+            int status = response.statusCode();
+            result = status < 300 ? "success" : status == 404 ? "not_found" : "failure";
+            span.tag("http.status_code", String.valueOf(status));
+            return response;
+        } catch (RuntimeException e) {
+            span.error(e);
+            throw e;
+        } finally {
+            span.end();
+            Counter.builder("cp.identity.calls").description("Keycloak Admin API calls")
+                    .tag("operation", method + " " + template).tag("result", result).register(meters).increment();
+        }
+    }
+
+    private HttpResponse<String> call(String method, String path, Object body) {
         HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(baseUrl + path))
                 .timeout(TIMEOUT)
                 .header("Authorization", "Bearer " + token());
@@ -113,7 +155,7 @@ public class KeycloakAdminClient {
 
     private static void check(String method, String path, HttpResponse<String> response) {
         if (response.statusCode() >= 300) {
-            throw new KeycloakException(method, path.replaceAll("/[0-9a-f-]{36}", "/{id}"), response.statusCode());
+            throw new KeycloakException(method, template(path), response.statusCode());
         }
     }
 
