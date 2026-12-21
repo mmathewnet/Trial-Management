@@ -17,6 +17,9 @@ public interface JobRepository {
     /** The tenant's most recently created job. */
     Optional<Job> findLatestForTenant(UUID tenantId);
 
+    /** Jobs newest first (created_at, id descending), filtered, after the keyset position if given (spec 010 D7). */
+    List<Job> search(JobSearch search);
+
     /**
      * Claims up to {@code max} jobs atomically with {@code FOR UPDATE SKIP LOCKED}: queued jobs whose
      * {@code run_after} has passed, and running jobs whose lease expired (their worker died). Each claimed job

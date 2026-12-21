@@ -288,6 +288,40 @@
       ]
     },
     {
+      "name": "profile",
+      "description": "Operator's display name for the Admin Console (spec 010 D6): preferred_username and name",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "username",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "username",
+            "claim.name": "preferred_username",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "full name",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-full-name-mapper",
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
       "name": "tenants:write",
       "description": "Create tenants (CRM)",
       "protocol": "openid-connect",
@@ -394,7 +428,8 @@
       },
       "defaultClientScopes": [
         "basic",
-        "roles"
+        "roles",
+        "profile"
       ],
       "optionalClientScopes": []
     }

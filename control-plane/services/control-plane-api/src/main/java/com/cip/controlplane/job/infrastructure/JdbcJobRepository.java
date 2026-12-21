@@ -17,6 +17,7 @@ import org.springframework.stereotype.Repository;
 
 import com.cip.controlplane.job.domain.Job;
 import com.cip.controlplane.job.domain.JobRepository;
+import com.cip.controlplane.job.domain.JobSearch;
 import com.cip.controlplane.job.domain.JobStatus;
 import com.cip.controlplane.job.domain.JobStep;
 import com.cip.controlplane.job.domain.StepStatus;
@@ -64,6 +65,32 @@ class JdbcJobRepository implements JobRepository {
     public Optional<Job> findLatestForTenant(UUID tenantId) {
         return jdbc.sql("SELECT " + COLUMNS + " FROM control.jobs WHERE tenant_id = ? ORDER BY created_at DESC, id DESC LIMIT 1")
                 .param(tenantId).query(this::map).optional();
+    }
+
+    @Override
+    public List<Job> search(JobSearch search) {
+        StringBuilder sql = new StringBuilder("SELECT " + COLUMNS + " FROM control.jobs WHERE true");
+        List<Object> params = new ArrayList<>();
+        if (search.tenantId() != null) {
+            sql.append(" AND tenant_id = ?");
+            params.add(search.tenantId());
+        }
+        if (search.type() != null) {
+            sql.append(" AND type = ?");
+            params.add(search.type());
+        }
+        if (search.status() != null) {
+            sql.append(" AND status = ?");
+            params.add(search.status().name());
+        }
+        if (search.beforeCreatedAt() != null) {
+            sql.append(" AND (created_at, id) < (?, ?)");
+            params.add(utc(search.beforeCreatedAt()));
+            params.add(search.beforeId());
+        }
+        sql.append(" ORDER BY created_at DESC, id DESC LIMIT ?");
+        params.add(search.limit());
+        return jdbc.sql(sql.toString()).params(params).query(this::map).list();
     }
 
     @Override

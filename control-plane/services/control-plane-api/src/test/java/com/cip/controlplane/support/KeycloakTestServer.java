@@ -156,9 +156,10 @@ public final class KeycloakTestServer {
     }
 
     private static void setUpPlatformRealm() {
+        // "profile" as the console's client has it, so user tokens carry a display name (spec 010 D6).
         createClient(PLATFORM, Map.of("clientId", TEST_CLIENT, "publicClient", true,
                 "directAccessGrantsEnabled", true, "standardFlowEnabled", false,
-                "defaultClientScopes", List.of("basic", "roles")));
+                "defaultClientScopes", List.of("basic", "roles", "profile")));
         createClient(PLATFORM, Map.of("clientId", SHORT_LIVED_CLIENT, "publicClient", false,
                 "serviceAccountsEnabled", true, "standardFlowEnabled", false,
                 "attributes", Map.of("access.token.lifespan", "5"),

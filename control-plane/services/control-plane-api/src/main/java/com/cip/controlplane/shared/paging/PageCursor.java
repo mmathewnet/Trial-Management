@@ -1,4 +1,4 @@
-package com.cip.controlplane.tenant.application;
+package com.cip.controlplane.shared.paging;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -7,18 +7,18 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Opaque cursor for keyset paging (spec 010 FR-010-8): the creation time and id of the last tenant on a page,
+ * Opaque cursor for keyset paging (spec 010 FR-010-8): the creation time and id of the last row on a page,
  * base64url-encoded. Clients must not parse it.
  */
-record PageCursor(Instant createdAt, UUID id) {
+public record PageCursor(Instant createdAt, UUID id) {
 
-    String encode() {
+    public String encode() {
         String raw = createdAt.getEpochSecond() + ":" + createdAt.getNano() + ":" + id;
         return Base64.getUrlEncoder().withoutPadding().encodeToString(raw.getBytes(StandardCharsets.UTF_8));
     }
 
     /** The cursor, or empty if the text is not a cursor this service issued. */
-    static Optional<PageCursor> decode(String text) {
+    public static Optional<PageCursor> decode(String text) {
         try {
             String[] parts = new String(Base64.getUrlDecoder().decode(text), StandardCharsets.UTF_8).split(":", 3);
             if (parts.length != 3) {

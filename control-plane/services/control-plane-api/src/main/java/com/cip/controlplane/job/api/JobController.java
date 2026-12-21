@@ -6,10 +6,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.cip.controlplane.job.application.JobAdministration;
 import com.cip.controlplane.job.application.JobDetails;
+import com.cip.controlplane.job.application.JobListItem;
+import com.cip.controlplane.job.application.JobPage;
 import com.cip.controlplane.job.application.JobLookup;
 import com.cip.controlplane.shared.security.Permission;
 import com.cip.controlplane.shared.security.RequiresPermission;
@@ -24,6 +27,25 @@ public class JobController {
     public JobController(JobLookup lookup, JobAdministration administration) {
         this.lookup = lookup;
         this.administration = administration;
+    }
+
+    /** Newest first, filters and cursor paging (spec 010 D7). */
+    @GetMapping("/api/v1/jobs")
+    @RequiresPermission(Permission.JOB_READ)
+    public JobListResponse list(
+            @RequestParam(name = "tenantId", required = false) String tenantId,
+            @RequestParam(name = "type", required = false) String type,
+            @RequestParam(name = "status", required = false) String status,
+            @RequestParam(name = "page[size]", required = false) String pageSize,
+            @RequestParam(name = "page[after]", required = false) String after) {
+        JobPage page = lookup.list(tenantId, type, status, pageSize, after);
+        return new JobListResponse(page.items(), new JobListResponse.Page(page.next()));
+    }
+
+    /** A page of jobs and the cursor of the next page ({@code null} on the last). */
+    public record JobListResponse(java.util.List<JobListItem> items, Page page) {
+        public record Page(String next) {
+        }
     }
 
     @GetMapping("/api/v1/jobs/{id}")

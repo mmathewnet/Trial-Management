@@ -15,6 +15,8 @@ public enum Permission {
     MIGRATION_READ("migration:read"),
     MIGRATION_WRITE("migration:write"),
     IDENTITY_READ("identity:read"),
+    /** Who am I ({@code GET /me}): every token of realm {@code platform}, whatever its roles or scopes (spec 010 D6). */
+    SELF_READ("self:read"),
     IDENTITY_MANAGE("identity:manage");
 
     private final String code;

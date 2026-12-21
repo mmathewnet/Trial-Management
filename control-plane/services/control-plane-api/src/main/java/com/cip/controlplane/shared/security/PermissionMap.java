@@ -30,8 +30,14 @@ public final class PermissionMap {
     private PermissionMap() {
     }
 
+    /** Platform roles known to this service, in a fixed order. */
+    public static java.util.List<String> knownRoles(Collection<String> roles) {
+        return roles.stream().filter(ROLES::containsKey).sorted().toList();
+    }
+
+    /** The permissions of a {@code platform}-realm token; always includes {@link Permission#SELF_READ}. */
     public static Set<Permission> permissionsFor(Collection<String> roles, Collection<String> scopes) {
-        Set<Permission> permissions = EnumSet.noneOf(Permission.class);
+        Set<Permission> permissions = EnumSet.of(Permission.SELF_READ);
         roles.forEach(role -> permissions.addAll(ROLES.getOrDefault(role, Set.of())));
         scopes.forEach(scope -> permissions.addAll(SCOPES.getOrDefault(scope, Set.of())));
         return permissions;

@@ -108,7 +108,7 @@ public class KeycloakAuthenticationManagers implements AuthenticationManagerReso
         return new JwtAuthenticationToken(jwt, authorities, jwt.getSubject());
     }
 
-    private static Collection<String> realmRoles(Jwt jwt) {
+    static Collection<String> realmRoles(Jwt jwt) {
         Map<String, Object> realmAccess = jwt.getClaimAsMap("realm_access");
         if (realmAccess == null || !(realmAccess.get("roles") instanceof Collection<?> roles)) {
             return List.of();

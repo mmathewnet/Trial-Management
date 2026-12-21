@@ -23,6 +23,7 @@ import com.cip.controlplane.audit.application.AuditResult;
 import com.cip.controlplane.job.application.JobLookup;
 import com.cip.controlplane.job.application.JobQueue;
 import com.cip.controlplane.job.application.JobType;
+import com.cip.controlplane.shared.paging.PageCursor;
 import com.cip.controlplane.shared.error.ApiProblemException;
 import com.cip.controlplane.shared.error.FieldError;
 import com.cip.controlplane.shared.error.ProblemType;

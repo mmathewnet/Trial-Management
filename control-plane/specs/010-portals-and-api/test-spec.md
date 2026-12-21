@@ -64,7 +64,7 @@ Test ids `TS-010-nn` in the test name (`@DisplayName` in Java, `test('TS-010-nn 
 | Id | Test |
 | --- | --- |
 | TS-010-11 | `GET /api/v1/me`: Platform admin and Platform support get subject, name, roles and exactly the permissions of `PermissionMap`; a machine client gets its scopes' permissions and no name; a tenant-realm token → 403; no token → 401 |
-| TS-010-12 | `GET /api/v1/jobs`: newest first; filters `tenantId`, `type`, `status` (alone and combined); cursor paging (`page[size]` 1–100, default 25, `page[after]`); invalid filter or cursor → 400 with field errors; items carry no schema, role or realm name |
+| TS-010-12 | `GET /api/v1/jobs`: newest first; filters `tenantId`, `type`, `status` (alone and combined); cursor paging (`page[size]` 1–100, default 25, `page[after]`); invalid filter or cursor → 422 `validation-error` with field errors (the API's convention for invalid parameters, as the tenant list; corrected in T02); items carry no schema, role or realm name |
 | TS-010-13 | Permission matrix for `GET /me` and `GET /jobs` (every caller of TS-002-35 and TS-003-37) |
 | TS-010-14 | `ETag` on `GET /tenants/{id}` changes with every change of the tenant; `:suspend`/`:reactivate` with the current `If-Match` succeed; without `If-Match` they behave as before (spec 001 tests still pass); a malformed `If-Match` → 412 |
 | TS-010-15 | OpenAPI document regenerated: the new operations, the `ETag` header and the 412 response are described (TS-001-62 drift test) |

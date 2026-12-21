@@ -9,6 +9,44 @@ servers:
 security:
 - bearer: []
 paths:
+  /api/v1/jobs:
+    get:
+      operationId: list_1
+      parameters:
+      - in: query
+        name: tenantId
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: type
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: status
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: "page[size]"
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: "page[after]"
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/JobListResponse"
+          description: OK
+      tags:
+      - job-controller
   /api/v1/jobs/{id}:
     get:
       operationId: get_1
@@ -47,6 +85,18 @@ paths:
           description: OK
       tags:
       - job-controller
+  /api/v1/me:
+    get:
+      operationId: me
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Me"
+          description: OK
+      tags:
+      - me-controller
   /api/v1/migrations/status:
     get:
       operationId: status_1
@@ -517,6 +567,59 @@ components:
         traceId:
           type: string
         type:
+          type: string
+    JobListItem:
+      type: object
+      properties:
+        attempts:
+          type: integer
+          format: int32
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        lastError:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+        tenantId:
+          type: string
+          format: uuid
+        type:
+          type: string
+    JobListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/JobListItem"
+        page:
+          $ref: "#/components/schemas/Page"
+    Me:
+      type: object
+      properties:
+        clientId:
+          type: string
+        name:
+          type: string
+        permissions:
+          type: array
+          items:
+            type: string
+        roles:
+          type: array
+          items:
+            type: string
+        subject:
           type: string
     MigrationStatus:
       type: object
