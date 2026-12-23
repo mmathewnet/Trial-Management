@@ -23,7 +23,7 @@ The four blocking questions were answered on 15 Dec 2026, so the build can start
 | 15 | 006 | Message broker (Kafka) for usage events from day one? | Deferred: feature moved to v2 (19 Dec 2026) |
 | 16 | 007 | Which data-plane features must honour tenant time zone and locale in v1? | Deferred: feature moved to v2 (19 Dec 2026) |
 | 17 | 008 | Service level objectives per plan | Deferred: feature moved to v2 (19 Dec 2026) |
-| 18 | 008 | On-call tool for alerts | No |
+| 18 | 008 | On-call tool for alerts | Deferred 23 Dec 2026: ignored for now; metrics and log events stay in place, alert rules are written once a tool is chosen |
 | 19 | 009 | SIEM target for audit events later | Deferred: feature moved to v2 (19 Dec 2026) |
 | 20 | 009 | Show operator names to tenant admins in their audit log? | Deferred: feature moved to v2 (19 Dec 2026) |
 | 21 | 010 | First CRM and how it connects | Deferred: feature moved to v2 (19 Dec 2026) |
@@ -34,9 +34,9 @@ The four blocking questions were answered on 15 Dec 2026, so the build can start
 | 27 | 001 | Full lockout (realm disabled, sessions revoked) for suspension after a security incident? | Answered 19 Dec 2026: no; v1 suspension is read-only for every reason |
 | 28 | 003 | AC-003-6 says a suspended tenant's realm refuses sign-in; spec 001 now keeps suspended tenants read-only with sign-in allowed. Change AC-003-6? | Answered 19 Dec 2026: yes; AC-003-6 and FR-003-4 changed |
 | 26 | 003, 004 | ADR-004 keeps application roles in the data plane; specs 003/004 keep five roles in Keycloak. Align before planning 003 (see ADR-011) | Answered 19 Dec 2026: Keycloak holds only Platform admin, Platform support, Tenant admin; specs 003/004 aligned |
-| 29 | 007 | Full registered domain for tenant subdomains (`cip.<tld>`): which TLD? | Yes, for subdomain routing (spec 007, v1) |
-| 30 | all | Liquibase 5 (managed by Spring Boot 4.2) is licensed FSL-1.1-ALv2, not Apache 2.0: acceptable, or stay on Liquibase 4.x / revisit ADR-012? | Before production |
-| 31 | all | CI system and git remote (for example GitHub Actions); needed for the CI gates of the test specs and the nightly latency test | Before release |
+| 29 | 007 | Full registered domain for tenant subdomains (`cip.<tld>`): which TLD? | Answered 23 Dec 2026: `.com`; tenants at `<slug>.cip.com`, console at `admin.cip.com` |
+| 30 | all | Liquibase 5 (managed by Spring Boot 4.2) is licensed FSL-1.1-ALv2, not Apache 2.0: acceptable, or stay on Liquibase 4.x / revisit ADR-012? | Answered 23 Dec 2026: accepted; stay on Liquibase 5 |
+| 31 | all | CI system and git remote (for example GitHub Actions); needed for the CI gates of the test specs and the nightly latency test | Deferred 23 Dec 2026: ignored for now; CI gates and the nightly latency test are run by hand until a CI system is chosen |
 | 32 | 003 | Which corporate identity provider do operators use (Entra ID, Okta, Google, other)? Until named, operators use local `platform` accounts with TOTP (plan 003 D1) | No (configuration only) |
 
 ## Decisions of 16 Dec 2026 (review of specs against root CLAUDE.md and ADRs)

@@ -47,3 +47,4 @@ Tenant-facing status pages, per-tenant SLA credits.
 
 - Final service level objectives per plan (Enterprise may need stricter targets).
 - Which on-call tool receives alerts (PagerDuty, Opsgenie, Slack, Teams)?
+  - Deferred 23 Dec 2026 (OPEN-QUESTIONS 18): ignored for now; alert metrics are in place, rules come with the tool.

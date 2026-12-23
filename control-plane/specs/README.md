@@ -22,7 +22,7 @@ The control plane manages tenants. The data plane is the business application ea
 | Scale target | Under 1,000 tenants; single region |
 | Quotas | Warn at 80%, block at 100% of a hard limit; plan numbers are placeholders |
 | Metering | Reporting and export only; billing hook defined, not connected |
-| Domains | Subdomains (`acme.cip.<tld>`) in v1; custom domains phase 2 |
+| Domains | Subdomains (`acme.cip.com`) in v1; custom domains phase 2 (domain `cip.com`, 23 Dec 2026) |
 | Runtime | Kubernetes, cloud-neutral; HashiCorp Vault for secrets (cloud KMS as alternative) |
 | Observability | OpenTelemetry, Prometheus, Grafana, structured JSON logs |
 | Compliance | Audit-ready for SOC 2 and ISO 27001; audit logs 1 year in database, 7 years archived |
